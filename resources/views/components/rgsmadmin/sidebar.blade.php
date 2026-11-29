@@ -50,12 +50,6 @@
                 <i class="fa-solid fa-tags"></i>
                 <span class="flex-grow-1">Pricing Plans (CMS)</span>
             </a>
-            <div class="admin-nav-title">Account</div>
-            <a href="#" class="admin-link text-danger"
-                onclick="event.preventDefault(); document.getElementById('saas-admin-logout').submit();">
-                <i class="fa-solid fa-right-from-bracket"></i>
-                <span>Logout</span>
-            </a>
             @php
                 $openTicketsCount = \App\Models\SupportTicket::where('status', 'open')->count();
             @endphp
@@ -68,6 +62,12 @@
                     <span class="badge bg-danger rounded-pill">{{ $openTicketsCount }}</span>
                 @endif
             </a>
+            <div class="admin-nav-title">Account</div>
+            <a href="#" class="admin-link text-danger"
+                onclick="event.preventDefault(); document.getElementById('saas-admin-logout').submit();">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                <span>Logout</span>
+            </a>
             <form id="saas-admin-logout" action="{{ route('rgsmadmin.logout') }}" method="POST" class="d-none">
                 @csrf
             </form>
@@ -75,7 +75,7 @@
 
         <div class="pt-3 border-top border-white border-opacity-10 text-center"
             style="font-size: 11px; color: #94a3b8;">
-            LMSP SaaS Engine &bull; v1.0
+            LMSP SaaS Engine &bull; v1.0.0
         </div>
     </div>
 </aside>
