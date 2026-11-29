@@ -161,7 +161,8 @@
             </a>
 
             <div class="nav-title">System</div>
-            <a href="#" class="side-link">
+            <a href="{{ route('library.support') }}"
+                class="side-link {{ request()->routeIs('library.support*') ? 'active' : '' }}">
                 <i class="fa-solid fa-circle-question flex-shrink-0"></i>
                 <span class="flex-grow-1">Help & Support</span>
             </a>

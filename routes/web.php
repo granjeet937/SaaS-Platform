@@ -10,6 +10,7 @@ use App\Http\Controllers\AttendanceController;
 use App\Http\Middleware\EnsureKioskUnlocked;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\LibraryShiftController;
+use App\Http\Controllers\LibrarySupportController;
 
 Route::get('/', function () {
     $plans = Plan::where('status', 1)->orderBy('price', 'asc')->get();
@@ -38,7 +39,19 @@ Route::middleware('auth')->prefix('rgsmadmin')->group(function () {
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('rgsmadmin.dashboard');
     Route::post('/libraries/{id}/approve', [AdminController::class, 'approveLibrary']);
     Route::post('/libraries/{id}/suspend', [AdminController::class, 'suspendLibrary']);
+    // Pricing Plans CMS
+    Route::get('/plans', [AdminController::class, 'plans'])->name('rgsmadmin.plans');
+    Route::post('/plans', [AdminController::class, 'storePlan'])->name('rgsmadmin.plans.store');
+    Route::put('/plans/{id}', [AdminController::class, 'updatePlan'])->name('rgsmadmin.plans.update');
+    Route::delete('/plans/{id}', [AdminController::class, 'deletePlan'])->name('rgsmadmin.plans.delete');
+
+    // Subscriptions Management
+    Route::get('/subscriptions', [AdminController::class, 'subscriptions'])->name('rgsmadmin.subscriptions');
+    Route::post('/subscriptions/assign', [AdminController::class, 'assignSubscription'])->name('rgsmadmin.subscriptions.assign');
+    Route::post('/subscriptions/{id}/mark-paid', [AdminController::class, 'markSubscriptionPaid'])->name('rgsmadmin.subscriptions.paid');
     Route::post('/logout', [AdminController::class, 'logout'])->name('rgsmadmin.logout');
+    Route::get('/support-tickets', [AdminController::class, 'supportTickets'])->name('rgsmadmin.tickets');
+    Route::post('/support-tickets/{id}/reply', [AdminController::class, 'replySupportTicket'])->name('rgsmadmin.tickets.reply');
 });
 Route::middleware(['auth', EnsureKioskUnlocked::class])->group(function () {
     Route::get('/library-dashboard', [LibraryController::class, 'dashboard']);
@@ -89,4 +102,7 @@ Route::middleware(['auth', EnsureKioskUnlocked::class])->group(function () {
     // Student Invite Link & Pending Approval
     Route::post('/library/students/regenerate-token', [StudentController::class, 'regenerateInviteToken']);
     Route::post('/library/students/approve/{id}', [StudentController::class, 'approvePending']);
+    // Library Owner Help & Support
+    Route::get('/library/support', [LibrarySupportController::class, 'index'])->name('library.support');
+    Route::post('/library/support', [LibrarySupportController::class, 'store'])->name('library.support.store');
 });

@@ -7,11 +7,14 @@ use App\Models\Library;
 use App\Models\Student;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Models\SupportTicket;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Hash;
+use App\Models\Plan;
+use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
@@ -182,5 +185,222 @@ class AdminController extends Controller
         $library->update(['status' => 'suspended']);
 
         return redirect()->back()->with('success', "{$library->library_name} has been suspended.");
+    }
+    /* ================= PRICING PLANS CMS ================= */
+
+    public function plans()
+    {
+        abort_unless(Auth::check() && in_array(Auth::user()->role, ['super_admin', 'admin']), 403);
+
+        $plans = Plan::orderBy('price')->get();
+        return view('rgsmadmin.plans', compact('plans'));
+    }
+
+    public function storePlan(Request $request)
+    {
+        abort_unless(Auth::check() && in_array(Auth::user()->role, ['super_admin', 'admin']), 403);
+
+        $data = $request->validate([
+            'name'           => ['required', 'string', 'max:100'],
+            'price'          => ['required', 'numeric', 'min:0'],
+            'duration_days'  => ['required', 'integer', 'min:1'],
+            'duration_label' => ['required', 'string', 'max:50'],
+            'features_text'  => ['required', 'string'],
+            'is_popular'     => ['nullable', 'boolean'],
+        ]);
+
+        $features = array_values(array_filter(array_map('trim', explode("\n", $data['features_text']))));
+
+        if ($request->boolean('is_popular')) {
+            Plan::query()->update(['is_popular' => false]);
+        }
+
+        Plan::create([
+            'name'           => $data['name'],
+            'slug'           => Str::slug($data['name']) . '-' . Str::random(4),
+            'price'          => $data['price'],
+            'duration_days'  => $data['duration_days'],
+            'duration_label' => $data['duration_label'],
+            'features'       => $features,
+            'is_popular'     => $request->boolean('is_popular'),
+        ]);
+
+        return back()->with('success', 'New pricing plan created successfully.');
+    }
+
+    public function updatePlan(Request $request, int $id)
+    {
+        abort_unless(Auth::check() && in_array(Auth::user()->role, ['super_admin', 'admin']), 403);
+
+        $plan = Plan::findOrFail($id);
+
+        $data = $request->validate([
+            'name'           => ['required', 'string', 'max:100'],
+            'price'          => ['required', 'numeric', 'min:0'],
+            'duration_days'  => ['required', 'integer', 'min:1'],
+            'duration_label' => ['required', 'string', 'max:50'],
+            'features_text'  => ['required', 'string'],
+            'is_popular'     => ['nullable', 'boolean'],
+        ]);
+
+        $features = array_values(array_filter(array_map('trim', explode("\n", $data['features_text']))));
+
+        if ($request->boolean('is_popular')) {
+            Plan::where('id', '!=', $plan->id)->update(['is_popular' => false]);
+        }
+
+        $plan->update([
+            'name'           => $data['name'],
+            'price'          => $data['price'],
+            'duration_days'  => $data['duration_days'],
+            'duration_label' => $data['duration_label'],
+            'features'       => $features,
+            'is_popular'     => $request->boolean('is_popular'),
+        ]);
+
+        return back()->with('success', "{$plan->name} updated successfully.");
+    }
+
+    public function deletePlan(int $id)
+    {
+        abort_unless(Auth::check() && in_array(Auth::user()->role, ['super_admin', 'admin']), 403);
+
+        $plan = Plan::findOrFail($id);
+
+        if (Subscription::where('plan_id', $plan->id)->exists()) {
+            return back()->with('error', 'Cannot delete this plan because libraries are subscribed to it.');
+        }
+
+        $plan->delete();
+        return back()->with('success', 'Plan deleted.');
+    }
+
+    /* ================= SUBSCRIPTIONS MANAGEMENT ================= */
+
+    public function subscriptions(Request $request)
+    {
+        abort_unless(Auth::check() && in_array(Auth::user()->role, ['super_admin', 'admin']), 403);
+
+        $status = $request->query('status', 'all');
+
+        $query = Subscription::with(['library', 'plan'])->latest();
+
+        if ($status === 'active') {
+            $query->where('status', 'active')->whereDate('end_date', '>=', today());
+        } elseif ($status === 'expired') {
+            $query->whereDate('end_date', '<', today());
+        } elseif ($status === 'unpaid') {
+            $query->where('payment_status', '!=', 'paid');
+        }
+
+        $subscriptions = $query->paginate(15);
+        $libraries = Library::orderBy('library_name')->get(['id', 'library_name', 'library_code']);
+        $plans = Plan::orderBy('price')->get();
+
+        return view('rgsmadmin.subscriptions', compact('subscriptions', 'libraries', 'plans', 'status'));
+    }
+
+    public function assignSubscription(Request $request)
+    {
+        abort_unless(Auth::check() && in_array(Auth::user()->role, ['super_admin', 'admin']), 403);
+
+        $data = $request->validate([
+            'library_id'     => ['required', 'exists:libraries,id'],
+            'plan_id'        => ['required', 'exists:plans,id'],
+            'start_date'     => ['required', 'date'],
+            'payment_status' => ['required', 'in:paid,pending'],
+            'transaction_id' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $plan = Plan::findOrFail($data['plan_id']);
+        $startDate = \Carbon\Carbon::parse($data['start_date']);
+        $endDate = $startDate->copy()->addDays((int) $plan->duration_days);
+
+        Subscription::where('library_id', $data['library_id'])
+            ->where('status', 'active')
+            ->update(['status' => 'expired']);
+
+        Subscription::create([
+            'library_id'     => $data['library_id'],
+            'plan_id'        => $plan->id,
+            'start_date'     => $startDate->toDateString(),
+            'end_date'       => $endDate->toDateString(),
+            'status'         => 'active',
+            'payment_status' => $data['payment_status'],
+            'transaction_id' => $data['transaction_id'] ?? ('ADM-' . strtoupper(Str::random(8))),
+        ]);
+
+        // Library ko active status par ensure karein
+        Library::where('id', $data['library_id'])->update(['status' => 'active']);
+
+        return back()->with('success', 'Subscription assigned & activated successfully!');
+    }
+
+    public function markSubscriptionPaid(int $id)
+    {
+        abort_unless(Auth::check() && in_array(Auth::user()->role, ['super_admin', 'admin']), 403);
+
+        $sub = Subscription::findOrFail($id);
+        $sub->update([
+            'payment_status' => 'paid',
+            'status'         => 'active',
+        ]);
+
+        return back()->with('success', 'Subscription marked as Paid & Active.');
+    }
+    public function supportTickets(Request $request)
+    {
+        $status = $request->query('status', 'open');
+
+        $query = SupportTicket::with(['library', 'user'])->latest();
+
+        if (in_array($status, ['open', 'in_progress', 'resolved'])) {
+            $query->where('status', $status);
+        }
+
+        $tickets = $query->paginate(15);
+
+        return view('rgsmadmin.support_tickets', compact('tickets', 'status'));
+    }
+
+    public function replySupportTicket(Request $request, int $id)
+    {
+        $ticket = SupportTicket::with(['library', 'user'])->findOrFail($id);
+
+        $data = $request->validate([
+            'status'      => ['required', 'in:open,in_progress,resolved'],
+            'admin_reply' => ['required', 'string', 'max:2500'],
+        ]);
+
+        $ticket->update([
+            'status'      => $data['status'],
+            'admin_reply' => $data['admin_reply'],
+            'resolved_at' => $data['status'] === 'resolved' ? now() : $ticket->resolved_at,
+        ]);
+
+        // Send Reply Email to Library Owner
+        if ($ticket->user && $ticket->user->email) {
+            try {
+                Mail::to($ticket->user->email)->send(new LibraryNotificationMail([
+                    'subject'        => "Update on Support Ticket [{$ticket->ticket_no}] — LMSP",
+                    'library_name'   => 'LMSP — Support Team',
+                    'recipient_name' => $ticket->user->name,
+                    'badge_text'     => strtoupper(str_replace('_', ' ', $data['status'])),
+                    'badge_color'    => $data['status'] === 'resolved' ? '#16a34a' : '#2563eb',
+                    'intro_message'  => "LMSP Support has responded to your ticket \"{$ticket->subject}\".",
+                    'details'        => [
+                        'Ticket No'      => $ticket->ticket_no,
+                        'Library'        => $ticket->library?->library_name ?? 'N/A',
+                        'Status'         => ucfirst(str_replace('_', ' ', $data['status'])),
+                        'Support Reply'  => $data['admin_reply'],
+                    ],
+                    'footer_note'    => 'Log in to your LMSP dashboard under Help & Support to view full ticket history.',
+                ]));
+            } catch (\Throwable $e) {
+                Log::warning('Ticket reply mail failed: ' . $e->getMessage());
+            }
+        }
+
+        return back()->with('success', "Reply saved and emailed to {$ticket->user?->email}!");
     }
 }

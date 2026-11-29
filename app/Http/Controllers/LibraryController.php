@@ -201,22 +201,28 @@ class LibraryController extends Controller
         $request->session()->regenerate();
         $user = Auth::user();
 
+        // 1. Role Check
         if ($user->role !== 'library_admin') {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return redirect('/library-login')
-                ->with('error', 'You are not authorized to access the library panel.');
+            return $this->forceLogoutWithError($request, 'You are not authorized to access the library panel.');
         }
 
+        // 2. Library Existence Check
         if (!$user->library) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            return $this->forceLogoutWithError($request, 'Library account is not properly configured.');
+        }
 
-            return redirect('/library-login')
-                ->with('error', 'Library account is not properly configured.');
+        // 3. Library Approval / Status Check
+        $status = strtolower((string) $user->library->status);
+
+        if ($status !== 'active') {
+            $message = match ($status) {
+                'pending'               => 'Your library registration is pending Super Admin approval. You will be notified once approved.',
+                'declined', 'rejected'  => 'Your library registration request was declined. Please contact LMSP support.',
+                'suspended'             => 'Your library account has been suspended. Please contact LMSP support.',
+                default                 => 'Your library account is currently inactive. Please contact support.',
+            };
+
+            return $this->forceLogoutWithError($request, $message);
         }
 
         $maxDevices = 2;
@@ -237,6 +243,15 @@ class LibraryController extends Controller
         }
 
         return redirect('library-dashboard')->with('success', 'Welcome back to LMSP.');
+    }
+
+    private function forceLogoutWithError(Request $request, string $message)
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect('/library-login')->with('error', $message);
     }
 
     public function logout(Request $request)

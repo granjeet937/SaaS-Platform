@@ -283,11 +283,11 @@
         <i class="fa-solid fa-shield-halved me-1"></i> Protected Kiosk Mode • LMSP
     </div>
 
-    {{-- Admin Unlock Modal (Required to Exit or Go Back) --}}
+    {{-- Admin Unlock Modal (Anti-Autofill & Secure) --}}
     <div class="modal fade" id="unlockModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-sm">
             <div class="modal-content text-dark border-0 shadow-lg rounded-4">
-                <form id="unlockForm">
+                <form id="unlockForm" autocomplete="off">
                     <div class="modal-header border-0 pb-1">
                         <h6 class="modal-title fw-bold">
                             <i class="fa-solid fa-shield-halved text-danger me-1"></i> Admin Verification
@@ -297,12 +297,12 @@
                     <div class="modal-body pt-1">
                         <p class="small text-muted mb-2">Enter your admin password to unlock and return to the
                             dashboard:</p>
-                        <input type="password" id="adminPasswordInput" class="form-control rounded-3"
-                            placeholder="Enter admin password" required>
+                        {{-- Password input dynamically injected on modal open to block browser saved-password autofill --}}
+                        <div id="dynamicPasswordSlot"></div>
                         <div id="unlockError" class="text-danger small mt-1 d-none"></div>
                     </div>
                     <div class="modal-footer border-0 pt-0">
-                        <button type="submit" class="btn btn-danger w-100 fw-semibold rounded-3">
+                        <button type="submit" id="unlockSubmitBtn" class="btn btn-danger w-100 fw-semibold rounded-3">
                             <i class="fa-solid fa-unlock me-1"></i> Unlock & Exit
                         </button>
                     </div>
@@ -486,11 +486,58 @@
             });
 
             // Admin Unlock Form
+            const passwordSlot = document.getElementById('dynamicPasswordSlot');
+            const unlockErrEl = document.getElementById('unlockError');
+            const unlockSubmitBtn = document.getElementById('unlockSubmitBtn');
+
+            function mountSecurePasswordField() {
+                const randName = 'kiosk_verify_' + Math.random().toString(36).slice(2, 10);
+                passwordSlot.innerHTML = `
+                    <input type="text"
+                           id="adminPasswordInput"
+                           name="${randName}"
+                           class="form-control rounded-3"
+                           placeholder="Enter admin password"
+                           autocomplete="off"
+                           autocorrect="off"
+                           autocapitalize="off"
+                           spellcheck="false"
+                           data-lpignore="true"
+                           data-1p-ignore="true"
+                           data-form-type="other"
+                           readonly
+                           required>
+                `;
+
+                const pwdInput = document.getElementById('adminPasswordInput');
+                // Mask characters without triggering browser password manager
+                pwdInput.style.webkitTextSecurity = 'disc';
+
+                setTimeout(() => {
+                    pwdInput.removeAttribute('readonly');
+                    pwdInput.focus();
+                }, 80);
+            }
+
+            unlockModalEl.addEventListener('shown.bs.modal', () => {
+                unlockErrEl.classList.add('d-none');
+                mountSecurePasswordField();
+            });
+
+            unlockModalEl.addEventListener('hidden.bs.modal', () => {
+                passwordSlot.innerHTML = ''; // Destroy input immediately on close
+                unlockErrEl.classList.add('d-none');
+                inputEl.focus();
+            });
+
             document.getElementById('unlockForm').addEventListener('submit', function(e) {
                 e.preventDefault();
-                const password = document.getElementById('adminPasswordInput').value;
-                const errEl = document.getElementById('unlockError');
-                errEl.classList.add('d-none');
+                const pwdInput = document.getElementById('adminPasswordInput');
+                const password = pwdInput ? pwdInput.value : '';
+                if (!password) return;
+
+                unlockErrEl.classList.add('d-none');
+                unlockSubmitBtn.disabled = true;
 
                 fetch('/library/attendance/kiosk/unlock', {
                         method: 'POST',
@@ -506,16 +553,24 @@
                     .then(async res => {
                         const data = await res.json();
                         if (res.ok && data.ok) {
+                            passwordSlot.innerHTML = '';
                             window.location.href = data.redirect;
                         } else {
-                            errEl.textContent = data.message || 'Invalid password';
-                            errEl.classList.remove('d-none');
+                            unlockErrEl.textContent = data.message || 'Invalid password';
+                            unlockErrEl.classList.remove('d-none');
+                            if (pwdInput) {
+                                pwdInput.value = '';
+                                pwdInput.focus();
+                            }
                         }
+                    })
+                    .catch(() => {
+                        unlockErrEl.textContent = 'Network error. Please try again.';
+                        unlockErrEl.classList.remove('d-none');
+                    })
+                    .finally(() => {
+                        unlockSubmitBtn.disabled = false;
                     });
-            });
-
-            unlockModalEl.addEventListener('shown.bs.modal', () => {
-                document.getElementById('adminPasswordInput').focus();
             });
         });
     </script>

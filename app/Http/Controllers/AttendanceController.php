@@ -8,6 +8,7 @@ use App\Models\StudentAttendance;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 
 class AttendanceController extends Controller
 {
@@ -392,18 +393,29 @@ class AttendanceController extends Controller
     public function kioskUnlock(Request $request)
     {
         $user = $request->user();
+        $throttleKey = 'kiosk-unlock:' . $user->id . '|' . $request->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+            return response()->json([
+                'ok'      => false,
+                'message' => "Too many wrong attempts. Try again in {$seconds}s.",
+            ], 429);
+        }
 
         $request->validate([
             'password' => ['required', 'string'],
         ]);
 
         if (!Hash::check($request->input('password'), $user->password)) {
+            RateLimiter::hit($throttleKey, 60);
             return response()->json([
                 'ok'      => false,
                 'message' => 'Incorrect admin password!',
             ], 422);
         }
 
+        RateLimiter::clear($throttleKey);
         $request->session()->forget('kiosk_locked');
 
         return response()->json([
