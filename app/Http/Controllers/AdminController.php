@@ -280,15 +280,24 @@ class AdminController extends Controller
     public function subscriptions(Request $request)
     {
         abort_unless(Auth::check() && in_array(Auth::user()->role, ['super_admin', 'admin']), 403);
-
+        Subscription::where('status', 'active')
+            ->whereDate('end_date', '<', today())
+            ->update(['status' => 'expired']);
         $status = $request->query('status', 'all');
 
         $query = Subscription::with(['library', 'plan'])->latest();
 
         if ($status === 'active') {
-            $query->where('status', 'active')->whereDate('end_date', '>=', today());
+            $query->where('status', 'active')
+                ->whereDate('start_date', '<=', today())
+                ->whereDate('end_date', '>=', today());
+        } elseif ($status === 'pending') {
+            $query->where('payment_status', 'pending');
         } elseif ($status === 'expired') {
-            $query->whereDate('end_date', '<', today());
+            $query->where(function ($q) {
+                $q->where('status', 'expired')
+                    ->orWhereDate('end_date', '<', today());
+            });
         } elseif ($status === 'unpaid') {
             $query->where('payment_status', '!=', 'paid');
         }
@@ -316,9 +325,14 @@ class AdminController extends Controller
         $startDate = \Carbon\Carbon::parse($data['start_date']);
         $endDate = $startDate->copy()->addDays((int) $plan->duration_days);
 
+        // Purane active subscriptions ko expire karein
         Subscription::where('library_id', $data['library_id'])
             ->where('status', 'active')
             ->update(['status' => 'expired']);
+
+        $txnId = !empty(trim((string) ($data['transaction_id'] ?? '')))
+            ? trim($data['transaction_id'])
+            : ('ADM-' . strtoupper(Str::random(8)));
 
         Subscription::create([
             'library_id'     => $data['library_id'],
@@ -327,7 +341,7 @@ class AdminController extends Controller
             'end_date'       => $endDate->toDateString(),
             'status'         => 'active',
             'payment_status' => $data['payment_status'],
-            'transaction_id' => $data['transaction_id'] ?? ('ADM-' . strtoupper(Str::random(8))),
+            'transaction_id' => $txnId,
         ]);
 
         // Library ko active status par ensure karein
@@ -340,11 +354,49 @@ class AdminController extends Controller
     {
         abort_unless(Auth::check() && in_array(Auth::user()->role, ['super_admin', 'admin']), 403);
 
-        $sub = Subscription::findOrFail($id);
+        $sub = Subscription::with(['library.user', 'plan'])->findOrFail($id);
+
+        // Sirf wahi purane subscriptions expire karein jinki end_date naye plan ke start_date se pehle khatam ho chuki hai
+        Subscription::where('library_id', $sub->library_id)
+            ->where('id', '!=', $sub->id)
+            ->where('status', 'active')
+            ->whereDate('end_date', '<', $sub->start_date)
+            ->update(['status' => 'expired']);
+
         $sub->update([
             'payment_status' => 'paid',
             'status'         => 'active',
         ]);
+
+        // Library active ensure karein
+        if ($sub->library && $sub->library->status !== 'active') {
+            $sub->library->update(['status' => 'active']);
+        }
+
+        // Library Owner ko Activation Confirmation Email bhejein
+        $owner = $sub->library?->user;
+        if ($owner && $owner->email) {
+            try {
+                \Illuminate\Support\Facades\Mail::to($owner->email)->send(new \App\Mail\LibraryNotificationMail([
+                    'subject'        => "Subscription Activated ({$sub->plan?->name}) — LMSP",
+                    'library_name'   => 'LMSP — Billing Team',
+                    'recipient_name' => $owner->name,
+                    'badge_text'     => 'PLAN ACTIVATED',
+                    'badge_color'    => '#16a34a',
+                    'intro_message'  => "Your payment has been verified and your {$sub->plan?->name} subscription for {$sub->library->library_name} is now active.",
+                    'details'        => [
+                        'Plan'           => $sub->plan?->name ?? 'Standard Plan',
+                        'Amount Paid'    => '₹' . number_format((float) ($sub->plan?->price ?? 0), 0),
+                        'Valid From'     => $sub->start_date?->format('d M Y'),
+                        'Valid Till'     => $sub->end_date?->format('d M Y'),
+                        'Transaction ID' => $sub->transaction_id ?? 'N/A',
+                    ],
+                    'footer_note'    => 'Thank you for choosing LMSP.',
+                ]));
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Subscription activation mail failed: ' . $e->getMessage());
+            }
+        }
 
         return back()->with('success', 'Subscription marked as Paid & Active.');
     }

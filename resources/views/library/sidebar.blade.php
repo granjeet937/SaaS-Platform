@@ -166,6 +166,11 @@
                 <i class="fa-solid fa-circle-question flex-shrink-0"></i>
                 <span class="flex-grow-1">Help & Support</span>
             </a>
+            <a href="{{ route('library.subscription') }}"
+                class="side-link {{ request()->routeIs('library.subscription*') ? 'active' : '' }}">
+                <i class="fa-solid fa-crown flex-shrink-0"></i>
+                <span class="flex-grow-1">Subscription & Plan</span>
+            </a>
             <a href="#" class="side-link"
                 onclick="event.preventDefault(); document.getElementById('sidebar-logout-form').submit();">
                 <i class="fa-solid fa-right-from-bracket flex-shrink-0"></i>

@@ -5,10 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\LibraryShift;
 use App\Models\Student;
 use App\Models\StudentAttendance;
+use App\Models\StudentPayment;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use App\Mail\LibraryNotificationMail;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class AttendanceController extends Controller
 {
@@ -128,7 +133,7 @@ class AttendanceController extends Controller
                 'status'          => 'present',
             ]);
         }
-
+        $this->sendFeeDueReminderIfNeeded($library, $student);
         return redirect()->back()->with('success', $student->name . ' checked in.');
     }
 
@@ -381,7 +386,7 @@ class AttendanceController extends Controller
             $eTime = Carbon::parse($student->shift->end_time)->format('h:i A');
             $offShiftNote = "Note: Outside your scheduled shift ({$student->shift->shift_name}: {$sTime} - {$eTime}).";
         }
-
+        $this->sendFeeDueReminderIfNeeded($library, $student);
         return response()->json([
             'ok'             => true,
             'action'         => 'check_in',
@@ -422,5 +427,95 @@ class AttendanceController extends Controller
             'ok'       => true,
             'redirect' => '/library/attendance',
         ]);
+    }
+    private function sendFeeDueReminderIfNeeded($library, Student $student): void
+    {
+        if (empty($student->email)) {
+            return;
+        }
+
+        $today = now()->startOfDay();
+
+        $dueDate = null;
+        foreach (['next_due_date', 'fee_due_date', 'valid_till', 'expiry_date'] as $col) {
+            if (!empty($student->{$col})) {
+                $dueDate = Carbon::parse($student->{$col})->startOfDay();
+                break;
+            }
+        }
+
+        if (!$dueDate) {
+            $lastPaidDate = StudentPayment::where('library_id', $library->id)
+                ->where('student_id', $student->id)
+                ->whereIn('payment_status', ['paid', 'completed', 'success'])
+                ->max('payment_date');
+
+            $cycleStartFallback = $lastPaidDate ?? $student->joining_date ?? $student->created_at;
+            if (!$cycleStartFallback) {
+                return;
+            }
+            $dueDate = Carbon::parse($cycleStartFallback)->startOfDay()->addDays(30);
+        }
+
+        $cycleStart = $dueDate->copy()->subDays(30);
+        $daysLeft = (int) $today->diffInDays($dueDate, false);
+
+        if ($daysLeft > 2) {
+            return;
+        }
+
+        $cacheKey = 'fee_due_mail_sent:' . $student->id . ':' . $today->toDateString();
+        if (!Cache::add($cacheKey, true, now()->endOfDay())) {
+            return;
+        }
+
+        $totalFee = (float) ($student->monthly_fee ?? $student->fee_amount ?? $student->total_fee ?? 0);
+
+        $paidAmount = (float) StudentPayment::where('library_id', $library->id)
+            ->where('student_id', $student->id)
+            ->whereIn('payment_status', ['paid', 'completed', 'success'])
+            ->whereDate('payment_date', '>=', $cycleStart->toDateString())
+            ->whereDate('payment_date', '<=', $dueDate->toDateString())
+            ->sum('amount');
+
+        $balanceDue = max(0, $totalFee - $paidAmount);
+
+        $statusLabel = match (true) {
+            $daysLeft === 2 => '2 Days Remaining',
+            $daysLeft === 1 => '1 Day Remaining (Due Tomorrow)',
+            $daysLeft === 0 => 'Due Today',
+            default         => 'Overdue by ' . abs($daysLeft) . ' Day(s)',
+        };
+
+        $details = [
+            'Student Name'       => $student->name,
+            'Student ID'         => $student->student_code ?? 'N/A',
+            'Seat Number'        => $student->seat?->seat_number ?? 'Assigned',
+            'Current Cycle'      => $cycleStart->format('d M') . ' – ' . $dueDate->format('d M Y'),
+            'Cycle Status'       => $statusLabel,
+            'Total Cycle Fee'    => '₹' . number_format($totalFee, 2),
+            'Paid (This Cycle)'  => '₹' . number_format($paidAmount, 2),
+            'Balance Due (Baki)' => '₹' . number_format($balanceDue, 2),
+        ];
+
+        $introMsg = $balanceDue > 0
+            ? "Your 30-day fee cycle ends on {$dueDate->format('d M Y')} ({$statusLabel}). You have paid ₹" . number_format($paidAmount, 0) . " in this cycle, and ₹" . number_format($balanceDue, 0) . " is still pending."
+            : "Your 30-day fee cycle ends on {$dueDate->format('d M Y')} ({$statusLabel}). Please renew your next cycle fee of ₹" . number_format($totalFee, 0) . " on time to retain your seat.";
+
+        try {
+            Mail::to($student->email)->send(new LibraryNotificationMail([
+                'subject'        => "Fee Reminder: ₹" . number_format($balanceDue > 0 ? $balanceDue : $totalFee, 0) . " Due ({$statusLabel}) — {$library->library_name}",
+                'library_name'   => $library->library_name,
+                'recipient_name' => $student->name,
+                'badge_text'     => 'FEE CYCLE REMINDER',
+                'badge_color'    => $daysLeft <= 0 ? '#dc2626' : '#f59e0b',
+                'intro_message'  => $introMsg,
+                'details'        => $details,
+                'footer_note'    => "Thank you for studying at {$library->library_name}. Please ignore if already cleared.",
+            ]));
+        } catch (\Throwable $e) {
+            Cache::forget($cacheKey);
+            Log::warning("Fee reminder mail failed for student ID {$student->id}: " . $e->getMessage());
+        }
     }
 }

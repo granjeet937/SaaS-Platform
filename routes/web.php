@@ -11,6 +11,8 @@ use App\Http\Middleware\EnsureKioskUnlocked;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\LibraryShiftController;
 use App\Http\Controllers\LibrarySupportController;
+use App\Http\Controllers\SubscriptionController;
+use App\Http\Middleware\EnsureActiveSubscription;
 
 Route::get('/', function () {
     $plans = Plan::where('status', 1)->orderBy('price', 'asc')->get();
@@ -53,7 +55,7 @@ Route::middleware('auth')->prefix('rgsmadmin')->group(function () {
     Route::get('/support-tickets', [AdminController::class, 'supportTickets'])->name('rgsmadmin.tickets');
     Route::post('/support-tickets/{id}/reply', [AdminController::class, 'replySupportTicket'])->name('rgsmadmin.tickets.reply');
 });
-Route::middleware(['auth', EnsureKioskUnlocked::class])->group(function () {
+Route::middleware(['auth', EnsureKioskUnlocked::class, EnsureActiveSubscription::class])->group(function () {
     Route::get('/library-dashboard', [LibraryController::class, 'dashboard']);
 
     // Library Shifts Management
@@ -105,4 +107,6 @@ Route::middleware(['auth', EnsureKioskUnlocked::class])->group(function () {
     // Library Owner Help & Support
     Route::get('/library/support', [LibrarySupportController::class, 'index'])->name('library.support');
     Route::post('/library/support', [LibrarySupportController::class, 'store'])->name('library.support.store');
+    Route::get('/library/subscription', [SubscriptionController::class, 'index'])->name('library.subscription');
+    Route::post('/library/subscription/renew', [SubscriptionController::class, 'requestRenewal'])->name('library.subscription.renew');
 });

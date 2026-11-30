@@ -11,7 +11,7 @@
 
         <div class="d-flex flex-wrap gap-2">
             <div class="btn-group btn-group-sm">
-                @foreach (['all' => 'All', 'active' => 'Active', 'expired' => 'Expired', 'unpaid' => 'Unpaid'] as $k => $lbl)
+                @foreach (['all' => 'All', 'active' => 'Active', 'pending' => 'Pending', 'expired' => 'Expired', 'unpaid' => 'Unpaid'] as $k => $lbl)
                     <a href="{{ url('/rgsmadmin/subscriptions?status=' . $k) }}"
                         class="btn {{ $status === $k ? 'btn-primary' : 'btn-outline-primary' }}">
                         {{ $lbl }}
@@ -44,6 +44,8 @@
                         @forelse ($subscriptions as $sub)
                             @php
                                 $isExpired = $sub->end_date && \Carbon\Carbon::parse($sub->end_date)->lt(today());
+                                $isFreeTrial =
+                                    $sub->payment_status === 'not_required' || (float) ($sub->plan?->price ?? 0) <= 0;
                             @endphp
                             <tr>
                                 <td class="ps-4">
@@ -62,23 +64,32 @@
                                 <td>
                                     @if ($sub->payment_status === 'paid')
                                         <span class="badge bg-success-subtle text-success">Paid</span>
+                                    @elseif ($sub->payment_status === 'not_required')
+                                        <span class="badge bg-secondary-subtle text-secondary">Free Trial</span>
                                     @else
                                         <span
                                             class="badge bg-warning-subtle text-warning text-capitalize">{{ $sub->payment_status }}</span>
                                     @endif
+
                                     @if ($sub->transaction_id)
-                                        <div class="text-muted" style="font-size: 11px;">{{ $sub->transaction_id }}</div>
+                                        <div class="text-muted font-monospace" style="font-size: 11px;">
+                                            {{ $sub->transaction_id }}</div>
                                     @endif
                                 </td>
                                 <td>
-                                    @if ($isExpired || $sub->status !== 'active')
+                                    @if ($isExpired || $sub->status === 'expired')
                                         <span class="badge bg-danger-subtle text-danger">Expired</span>
-                                    @else
+                                    @elseif ($sub->status === 'pending')
+                                        <span class="badge bg-warning-subtle text-warning">Pending Approval</span>
+                                    @elseif ($sub->status === 'active')
                                         <span class="badge bg-success-subtle text-success">Active</span>
+                                    @else
+                                        <span
+                                            class="badge bg-secondary-subtle text-secondary text-capitalize">{{ $sub->status }}</span>
                                     @endif
                                 </td>
                                 <td class="text-end pe-4">
-                                    @if ($sub->payment_status !== 'paid')
+                                    @if (!$isFreeTrial && $sub->payment_status === 'pending')
                                         <form method="POST" action="{{ route('rgsmadmin.subscriptions.paid', $sub->id) }}"
                                             class="d-inline">
                                             @csrf
@@ -86,6 +97,12 @@
                                                 <i class="fa-solid fa-check me-1"></i> Mark Paid
                                             </button>
                                         </form>
+                                    @elseif ($isExpired || $sub->status === 'expired')
+                                        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal"
+                                            data-bs-target="#assignSubModal"
+                                            onclick="document.querySelector('#assignSubModal select[name=library_id]').value='{{ $sub->library_id }}'">
+                                            <i class="fa-solid fa-rotate-right me-1"></i> Renew
+                                        </button>
                                     @else
                                         <span class="text-muted small">—</span>
                                     @endif
@@ -105,9 +122,7 @@
                 {{ $subscriptions->withQueryString()->links() }}
             </div>
         @endif
-    </div>
-
-    {{-- Assign / Renew Subscription Modal --}}
+    </div>{{-- Assign / Renew Subscription Modal --}}
     <div class="modal fade" id="assignSubModal" tabindex="-1">
         <div class="modal-dialog">
             <form method="POST" action="{{ route('rgsmadmin.subscriptions.assign') }}" class="modal-content rounded-4">

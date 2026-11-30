@@ -1171,6 +1171,48 @@
         });
     </script>
     @stack('scripts')
+    {{-- SweetAlert2 CDN --}}
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            @if (session('error'))
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Action Required',
+                    text: @json(session('error')),
+                    confirmButtonText: 'OK, Got It',
+                    confirmButtonColor: '#2563eb',
+                    customClass: {
+                        popup: 'rounded-4 shadow',
+                        confirmButton: 'rounded-3 px-4 fw-semibold'
+                    }
+                });
+            @elseif (session('success'))
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Success!',
+                    text: @json(session('success')),
+                    timer: 2600,
+                    showConfirmButton: false,
+                    toast: true,
+                    position: 'top-end',
+                    timerProgressBar: true
+                });
+            @elseif ($errors->any())
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Please Check Input',
+                    text: @json($errors->first()),
+                    confirmButtonColor: '#dc2626',
+                    customClass: {
+                        popup: 'rounded-4 shadow',
+                        confirmButton: 'rounded-3 px-4'
+                    }
+                });
+            @endif
+        });
+    </script>
 </body>
 
 </html>
