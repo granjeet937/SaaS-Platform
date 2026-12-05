@@ -29,6 +29,7 @@ Route::post('/library_registration_store', [LibraryController::class, 'datastore
 Route::get('/library-registration', function () {
     return view('library.registration');
 });
+Route::get('/receipt/{encryptedId}', [StudentController::class, 'publicReceipt'])->name('payments.public-receipt')->middleware('signed');
 
 // Public Student Self-Registration (Token Protected)
 Route::get('/admission/{token}', [StudentController::class, 'publicRegisterForm'])->name('public.admission.form');
@@ -37,6 +38,9 @@ Route::get('/rgsmadmin', [AdminController::class, 'showLogin'])->name('rgsmadmin
 Route::post('/rgsmadmin', [AdminController::class, 'login']);
 Route::get('/rgsmadmin/register', [AdminController::class, 'showRegister'])->name('rgsmadmin.register');
 Route::post('/rgsmadmin/register', [AdminController::class, 'register']);
+Route::post('/admission/{token}/send-otp', [StudentController::class, 'sendAdmissionOtp'])->name('public.admission.send-otp');
+Route::post('/admission/{token}/verify-otp', [StudentController::class, 'verifyAdmissionOtp'])->name('public.admission.verify-otp');
+
 Route::middleware('auth')->prefix('rgsmadmin')->group(function () {
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('rgsmadmin.dashboard');
     Route::post('/libraries/{id}/approve', [AdminController::class, 'approveLibrary']);
@@ -76,7 +80,8 @@ Route::middleware(['auth', EnsureKioskUnlocked::class, EnsureActiveSubscription:
     Route::post('/library/students/change-seat/{id}', [StudentController::class, 'changeSeat']);
     Route::post('/library/students/toggle-status/{id}', [StudentController::class, 'toggleStatus']);
     Route::post('/library/students/delete/{id}', [StudentController::class, 'destroy']);
-
+    Route::post('/library/students/regenerate-token', [StudentController::class, 'regenerateInviteToken']);
+    Route::post('/library/students/delete-token', [StudentController::class, 'deleteInviteToken']);
     // Fees & Receipts
     Route::get('/library/fees', [StudentController::class, 'feesIndex']);
     Route::get('/library/payments/receipt/{id}', [StudentController::class, 'printReceipt']);

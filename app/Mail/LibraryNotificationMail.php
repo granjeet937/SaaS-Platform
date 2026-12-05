@@ -20,7 +20,8 @@ class LibraryNotificationMail extends Mailable
     public string $introMessage;
     public array $details;
     public ?string $footerNote;
-
+    public ?string $actionText;
+    public ?string $actionUrl;
     public array $ccList;
 
     public function __construct(array $payload)
@@ -33,6 +34,8 @@ class LibraryNotificationMail extends Mailable
         $this->introMessage   = $payload['intro_message'] ?? '';
         $this->details        = $payload['details'] ?? [];
         $this->footerNote     = $payload['footer_note'] ?? null;
+        $this->actionText     = $payload['action_text'] ?? null;
+        $this->actionUrl      = $payload['action_url'] ?? null;
         $this->ccList         = $payload['cc'] ?? [];
     }
 

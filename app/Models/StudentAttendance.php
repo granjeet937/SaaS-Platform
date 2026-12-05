@@ -32,4 +32,10 @@ class StudentAttendance extends Model
     {
         return $this->belongsTo(Student::class);
     }
+    public function logs()
+    {
+        return $this->hasMany(StudentAttendanceLog::class, 'student_id', 'student_id')
+            ->whereDate('attendance_date', $this->attendance_date)
+            ->orderBy('id');
+    }
 }

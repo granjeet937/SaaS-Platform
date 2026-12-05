@@ -221,6 +221,26 @@
                                         @if (!$inTime && !$outTime)
                                             <span class="text-muted">—</span>
                                         @endif
+
+                                        @if ($row->logs->count() > 0)
+                                            <div class="mt-1 d-flex flex-wrap gap-1">
+                                                @foreach ($row->logs as $idx => $lg)
+                                                    <span class="badge bg-light text-dark border fw-normal"
+                                                        style="font-size: 11px;">
+                                                        #{{ $idx + 1 }}:
+                                                        {{ \Carbon\Carbon::parse($lg->check_in_time)->format('h:i A') }}
+                                                        &rarr;
+                                                        {{ $lg->check_out_time ? \Carbon\Carbon::parse($lg->check_out_time)->format('h:i A') : 'Inside' }}
+                                                    </span>
+                                                @endforeach
+                                                @if ($row->total_mins > 0)
+                                                    <span class="badge bg-info-subtle text-info" style="font-size: 11px;">
+                                                        Total: {{ intdiv($row->total_mins, 60) }}h
+                                                        {{ $row->total_mins % 60 }}m
+                                                    </span>
+                                                @endif
+                                            </div>
+                                        @endif
                                     </td>
                                     <td class="text-end pe-3">
                                         <div class="d-inline-flex gap-1">
@@ -260,6 +280,7 @@
                                                     </button>
                                                 </form>
                                             @endif
+
                                         </div>
                                     </td>
                                 </tr>

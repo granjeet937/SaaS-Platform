@@ -368,79 +368,65 @@
                     @csrf
                     <div class="modal-header">
                         <h5 class="modal-title fw-bold" id="collectFeeModalLabel">
-                            <i class="fa-solid fa-indian-rupee-sign text-success me-2"></i>Collect Fee Payment
+                            <i class="fa-solid fa-indian-rupee-sign text-success me-2"></i>Collect Fee —
+                            {{ $student->name }}
                         </h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
 
                     <div class="modal-body">
-                        <div class="alert alert-light border small d-flex justify-content-between align-items-center mb-3">
-                            <div>
-                                <div>Monthly Fee: <strong>₹{{ number_format($monthlyPayable, 2) }}</strong></div>
-                                <div>Pending Balance: <strong
-                                        class="{{ $remainingBalance > 0 ? 'text-danger' : 'text-success' }}">₹{{ number_format($remainingBalance, 2) }}</strong>
-                                </div>
-                            </div>
-                            <div class="d-flex flex-column gap-1">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Amount (₹) <span
+                                    class="text-danger">*</span></label>
+                            <input type="number" step="0.01" min="1" name="amount" id="collectAmountInput"
+                                class="form-control"
+                                value="{{ $remainingBalance > 0 ? $remainingBalance : $monthlyPayable }}" required>
+                            <div class="d-flex gap-1 mt-1">
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 quick-fee-btn"
+                                    data-amount="{{ $monthlyPayable }}">
+                                    Monthly (₹{{ number_format($monthlyPayable, 0) }})
+                                </button>
                                 @if ($remainingBalance > 0)
                                     <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 quick-fee-btn"
-                                        data-amount="{{ number_format($remainingBalance, 2, '.', '') }}">
-                                        Full Due (₹{{ number_format($remainingBalance, 0) }})
+                                        data-amount="{{ $remainingBalance }}">
+                                        Due Balance (₹{{ number_format($remainingBalance, 0) }})
                                     </button>
                                 @endif
-                                <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 quick-fee-btn"
-                                    data-amount="{{ number_format($monthlyPayable, 2, '.', '') }}">
-                                    1 Month (₹{{ number_format($monthlyPayable, 0) }})
-                                </button>
                             </div>
                         </div>
 
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold">Amount (₹) <span
-                                        class="text-danger">*</span></label>
-                                <input type="number" step="0.01" min="1" name="amount"
-                                    id="collectAmountInput" class="form-control"
-                                    value="{{ $remainingBalance > 0 ? number_format($remainingBalance, 2, '.', '') : number_format($monthlyPayable, 2, '.', '') }}"
-                                    required>
-                            </div>
-
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold">Payment Date <span
-                                        class="text-danger">*</span></label>
-                                <input type="date" name="payment_date" class="form-control"
-                                    value="{{ now()->toDateString() }}" required>
-                            </div>
-
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold">Payment Method <span
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Payment Mode <span
                                         class="text-danger">*</span></label>
                                 <select name="payment_method" class="form-select" required>
                                     <option value="cash">Cash</option>
                                     <option value="upi">UPI</option>
-                                    <option value="card">Card</option>
-                                    <option value="bank_transfer">Bank Transfer</option>
                                     <option value="other">Other</option>
                                 </select>
                             </div>
-
-                            <div class="col-md-6">
-                                <label class="form-label small fw-semibold">Reference / Transaction ID</label>
-                                <input type="text" name="reference_number" class="form-control" maxlength="100"
-                                    placeholder="Optional UTR / Ref">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Payment Date <span
+                                        class="text-danger">*</span></label>
+                                <input type="date" name="payment_date" class="form-control"
+                                    value="{{ date('Y-m-d') }}" required>
                             </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Reference / Transaction ID (Optional)</label>
+                            <input type="text" name="reference_number" class="form-control"
+                                placeholder="UPI UTR / Receipt Ref">
+                        </div>
 
-                            <div class="col-12">
-                                <label class="form-label small fw-semibold">Notes (e.g. Month Name)</label>
-                                <input type="text" name="notes" class="form-control" maxlength="255"
-                                    placeholder="e.g. Fee for Cycle {{ $totalMonths }} ({{ $nextDueDate->copy()->subDays(30)->format('d M') }} - {{ $nextDueDate->format('d M') }})">
-                            </div>
+                        <div class="mb-0">
+                            <label class="form-label small fw-semibold">Notes (Optional)</label>
+                            <input type="text" name="notes" class="form-control" placeholder="Any remarks...">
                         </div>
                     </div>
 
                     <div class="modal-footer">
                         <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-success">
+                        <button type="submit" class="btn btn-success fw-semibold">
                             <i class="fa-solid fa-check me-1"></i> Record Payment
                         </button>
                     </div>
@@ -814,4 +800,5 @@
             @endif
         });
     </script>
+    @include('partials.upi_qr_helper')
 @endsection

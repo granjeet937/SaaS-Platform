@@ -237,8 +237,8 @@
                 <p class="text-muted small mb-0">Enter the first 4 digits of your registered mobile number</p>
             </div>
 
-            {{-- Success / Feedback Banner --}}
-            <div id="punchAlert" class="alert d-none text-center fw-bold py-3 rounded-4 mb-3 shadow-sm" role="alert">
+            {{-- Persistent Alert Banner (Dismissed only on OK click or new 4-digit search) --}}
+            <div id="punchAlert" class="alert d-none text-center py-3 px-3 rounded-4 mb-3 shadow-sm" role="alert">
             </div>
 
             {{-- 4-Digit Input Display --}}
@@ -320,6 +320,8 @@
             const punchAlert = document.getElementById('punchAlert');
             const unlockModalEl = document.getElementById('unlockModal');
             const unlockModal = new bootstrap.Modal(unlockModalEl);
+            let isPunching = false;
+            let searchTimer = null;
 
             // 1. Live IST Clock
             setInterval(() => {
@@ -335,15 +337,55 @@
                 });
             }, 1000);
 
-            // 2. Prevent Browser Back Button without Admin Password
             history.pushState(null, '', location.href);
             window.addEventListener('popstate', function() {
                 history.pushState(null, '', location.href);
                 unlockModal.show();
             });
 
-            // 3. Search Students on 4+ Digits
-            let searchTimer = null;
+            function clearKioskAlert(resetInput = true) {
+                punchAlert.classList.add('d-none');
+                punchAlert.innerHTML = '';
+                if (resetInput) {
+                    inputEl.value = '';
+                    resultsEl.innerHTML = '';
+                }
+                inputEl.focus();
+            }
+
+            // Helper: Show persistent alert with OK button (never auto-hides)
+            function showPersistentAlert(type, title, message) {
+                resultsEl.innerHTML = '';
+                inputEl.value = ''; // Clear input so next student can immediately type new 4 digits
+
+                const alertClass = type === 'success' ?
+                    'alert-success border-success' :
+                    (type === 'primary' ? 'alert-primary border-primary' : 'alert-danger border-danger');
+
+                const btnClass = type === 'success' ?
+                    'btn-success' :
+                    (type === 'primary' ? 'btn-primary' : 'btn-danger');
+
+                const iconClass = type === 'danger' ?
+                    'fa-triangle-exclamation' :
+                    'fa-circle-check';
+
+                punchAlert.className = `alert ${alertClass} text-center py-3 px-3 rounded-4 mb-3 shadow-sm border`;
+                punchAlert.innerHTML = `
+                    <div class="fw-bold mb-1">
+                        <i class="fa-solid ${iconClass} me-1"></i> ${title}
+                    </div>
+                    <div class="small fw-semibold mb-3">${message}</div>
+                    <button type="button" id="kioskAlertOkBtn" class="btn ${btnClass} btn-sm px-5 fw-bold rounded-pill">
+                        OK
+                    </button>
+                `;
+                punchAlert.classList.remove('d-none');
+
+                document.getElementById('kioskAlertOkBtn').addEventListener('click', function() {
+                    clearKioskAlert(true);
+                });
+            }
 
             function triggerSearch() {
                 const digits = inputEl.value.replace(/\D/g, '');
@@ -352,6 +394,11 @@
                 if (digits.length < 4) {
                     resultsEl.innerHTML = '';
                     return;
+                }
+
+                if (!punchAlert.classList.contains('d-none')) {
+                    punchAlert.classList.add('d-none');
+                    punchAlert.innerHTML = '';
                 }
 
                 clearTimeout(searchTimer);
@@ -428,6 +475,9 @@
             }
 
             window.punchStudent = function(studentId) {
+                if (isPunching) return;
+                isPunching = true;
+
                 resultsEl.innerHTML =
                     '<div class="text-center text-primary fw-semibold py-3"><i class="fa-solid fa-spinner fa-spin me-1"></i> Recording attendance...</div>';
 
@@ -439,26 +489,31 @@
                             'Accept': 'application/json'
                         }
                     })
-                    .then(res => res.json())
-                    .then(data => {
-                        if (data.ok) {
-                            const noteHtml = data.off_shift_note ?
-                                `<div class="small fw-normal mt-1 text-warning-emphasis">${data.off_shift_note}</div>` :
-                                '';
+                    .then(async res => {
+                        const data = await res.json();
 
-                            punchAlert.className =
-                                `alert ${data.action === 'check_in' ? 'alert-success' : 'alert-primary'} text-center fw-bold py-3 rounded-4 mb-3 shadow-sm`;
-                            punchAlert.innerHTML =
-                                `<i class="fa-solid fa-circle-check me-1"></i> ${data.message}${noteHtml}`;
-                            punchAlert.classList.remove('d-none');
-
-                            setTimeout(() => {
-                                inputEl.value = '';
-                                resultsEl.innerHTML = '';
-                                punchAlert.classList.add('d-none');
-                                inputEl.focus();
-                            }, 3200);
+                        if (res.ok && data.ok) {
+                            const isCheckIn = data.action === 'check_in';
+                            showPersistentAlert(
+                                isCheckIn ? 'success' : 'primary',
+                                isCheckIn ? 'Check-In Successful' : 'Check-Out Successful',
+                                data.message
+                            );
+                        } else {
+                            showPersistentAlert(
+                                'danger',
+                                'Shift Timing Alert',
+                                data.message ||
+                                'Check-in is not allowed outside your scheduled shift.'
+                            );
                         }
+                    })
+                    .catch(() => {
+                        showPersistentAlert('danger', 'Connection Error',
+                            'Network error. Please try again.');
+                    })
+                    .finally(() => {
+                        isPunching = false;
                     });
             };
 
@@ -475,9 +530,7 @@
             });
 
             document.getElementById('btnClear').addEventListener('click', () => {
-                inputEl.value = '';
-                resultsEl.innerHTML = '';
-                inputEl.focus();
+                clearKioskAlert(true);
             });
 
             document.getElementById('btnBackspace').addEventListener('click', () => {
@@ -510,7 +563,6 @@
                 `;
 
                 const pwdInput = document.getElementById('adminPasswordInput');
-                // Mask characters without triggering browser password manager
                 pwdInput.style.webkitTextSecurity = 'disc';
 
                 setTimeout(() => {
@@ -525,7 +577,7 @@
             });
 
             unlockModalEl.addEventListener('hidden.bs.modal', () => {
-                passwordSlot.innerHTML = ''; // Destroy input immediately on close
+                passwordSlot.innerHTML = '';
                 unlockErrEl.classList.add('d-none');
                 inputEl.focus();
             });

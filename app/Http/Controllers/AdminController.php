@@ -354,9 +354,8 @@ class AdminController extends Controller
     {
         abort_unless(Auth::check() && in_array(Auth::user()->role, ['super_admin', 'admin']), 403);
 
-        $sub = Subscription::with(['library.user', 'plan'])->findOrFail($id);
+        $sub = Subscription::with(['library', 'plan'])->findOrFail($id);
 
-        // Sirf wahi purane subscriptions expire karein jinki end_date naye plan ke start_date se pehle khatam ho chuki hai
         Subscription::where('library_id', $sub->library_id)
             ->where('id', '!=', $sub->id)
             ->where('status', 'active')
@@ -368,17 +367,19 @@ class AdminController extends Controller
             'status'         => 'active',
         ]);
 
-        // Library active ensure karein
         if ($sub->library && $sub->library->status !== 'active') {
             $sub->library->update(['status' => 'active']);
         }
 
-        // Library Owner ko Activation Confirmation Email bhejein
-        $owner = $sub->library?->user;
+        $owner = User::where('library_id', $sub->library_id)
+            ->where('role', 'library_admin')
+            ->first()
+            ?? User::where('library_id', $sub->library_id)->first();
+
         if ($owner && $owner->email) {
             try {
                 \Illuminate\Support\Facades\Mail::to($owner->email)->send(new \App\Mail\LibraryNotificationMail([
-                    'subject'        => "Subscription Activated ({$sub->plan?->name}) — LMSP",
+                    'subject'       => "Subscription Activated ({$sub->plan?->name}) — LMSP",
                     'library_name'   => 'LMSP — Billing Team',
                     'recipient_name' => $owner->name,
                     'badge_text'     => 'PLAN ACTIVATED',

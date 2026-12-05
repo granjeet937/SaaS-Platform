@@ -26,7 +26,6 @@
                         </td>
                     </tr>
 
-                    {{-- Body --}}
                     <tr>
                         <td style="padding:24px;">
                             <p style="margin:0 0 12px; font-size:15px;">
@@ -53,17 +52,23 @@
                                     @endforeach
                                 </table>
                             @endif
+                            @if (!empty($actionUrl))
+                                <div style="text-align:center; margin:22px 0 6px;">
+                                    <a href="{{ $actionUrl }}" target="_blank"
+                                        style="display:inline-block; background:{{ $badgeColor }}; color:#ffffff; text-decoration:none; font-size:14px; font-weight:700; padding:12px 26px; border-radius:10px;">
+                                        {{ $actionText ?? 'View Details' }}
+                                    </a>
+                                </div>
+                            @endif
 
                             @if ($footerNote)
-                                <p
-                                    style="margin:18px 0 0; font-size:13px; color:#475569; background:#f8fafc; padding:12px 14px; border-left:3px solid {{ $badgeColor }}; border-radius:6px;">
+                                <p style="margin:18px 0 0; font-size:13px; color:#475569; background:#f8fafc; padding:12px 14px; border-left:3px solid {{ $badgeColor }}; border-radius:6px;">
                                     {{ $footerNote }}
                                 </p>
                             @endif
                         </td>
                     </tr>
 
-                    {{-- Footer --}}
                     <tr>
                         <td
                             style="background:#f8fafc; padding:16px 24px; border-top:1px solid #e2e8f0; font-size:12px; color:#64748b; text-align:center;">

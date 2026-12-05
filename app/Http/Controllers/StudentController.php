@@ -13,6 +13,13 @@ use Illuminate\Validation\ValidationException;
 use App\Mail\LibraryNotificationMail;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\URL;
+use App\Models\Library;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Contracts\Encryption\DecryptException;
 
 class StudentController extends Controller
 {
@@ -580,7 +587,7 @@ class StudentController extends Controller
             'notes'            => ['nullable', 'string', 'max:255'],
         ]);
 
-        StudentPayment::create([
+        $payment = StudentPayment::create([
             'library_id'       => $library->id,
             'student_id'       => $student->id,
             'amount'           => round((float) $validated['amount'], 2),
@@ -590,6 +597,28 @@ class StudentController extends Controller
             'reference_number' => $validated['reference_number'] ?? null,
             'notes'            => $validated['notes'] ?? null,
         ]);
+
+        $dueDate = null;
+        foreach (['next_due_date', 'fee_due_date', 'valid_till', 'expiry_date'] as $col) {
+            if (!empty($student->{$col})) {
+                $dueDate = Carbon::parse($student->{$col})->startOfDay();
+                break;
+            }
+        }
+
+        if (!$dueDate) {
+            $cycleStartFallback = $student->joining_date ?? $student->created_at ?? now();
+            $dueDate = Carbon::parse($cycleStartFallback)->startOfDay()->addDays(30);
+        }
+
+        $cycleStart = $dueDate->copy()->subDays(30);
+        $totalMonthlyFee = (float) ($student->monthly_fee ?? $student->fee_amount ?? $student->total_fee ?? 0);
+        $totalPaidInCycle = (float) StudentPayment::where('library_id', $library->id)
+            ->where('student_id', $student->id)->where('payment_status', 'paid')->whereDate('payment_date', '>=', $cycleStart->toDateString())->whereDate('payment_date', '<=', $dueDate->toDateString())->sum('amount');
+
+        $balanceFee = max(0, $totalMonthlyFee - $totalPaidInCycle);
+        $receiptUrl = URL::signedRoute('payments.public-receipt', ['encryptedId' => Crypt::encryptString((string) $payment->id)]);
+
         $this->sendStudentMail($library, $student->email, [
             'subject'        => "Fee Payment Receipt — ₹" . number_format((float) $validated['amount'], 2),
             'recipient_name' => $student->name,
@@ -597,13 +626,20 @@ class StudentController extends Controller
             'badge_color'    => '#16a34a',
             'intro_message'  => 'Thank you! We have received your monthly fee payment.',
             'details'        => [
-                'Student Code'   => $student->student_code,
-                'Amount Paid'    => '₹' . number_format((float) $validated['amount'], 2),
-                'Payment Mode'   => strtoupper(str_replace('_', ' ', $validated['payment_method'])),
-                'Payment Date'   => $validated['payment_date'],
-                'Reference No.'  => $validated['reference_number'] ?? '—',
+                'Student Code'       => $student->student_code,
+                'Monthly Fee'        => '₹' . number_format($totalMonthlyFee, 2),
+                'Amount Paid Now'    => '₹' . number_format((float) $validated['amount'], 2),
+                'Total Paid (Cycle)' => '₹' . number_format($totalPaidInCycle, 2),
+                'Balance Due (Baki)' => '₹' . number_format($balanceFee, 2),
+                'Payment Mode'       => strtoupper(str_replace('_', ' ', $validated['payment_method'])),
+                'Payment Date'       => $validated['payment_date'],
+                'Reference No.'      => $validated['reference_number'] ?? '—',
+                'Receipt Link'       => $receiptUrl,
             ],
+            'action_text'    => 'View / Print Receipt',
+            'action_url'     => $receiptUrl,
         ]);
+
         return redirect()->back()
             ->with('success', 'Fee payment of ₹' . number_format((float) $validated['amount'], 2) . ' recorded successfully.');
     }
@@ -782,7 +818,6 @@ class StudentController extends Controller
                 'seat_id'  => $validatedSeat?->id,
             ];
 
-            // Optionally update monthly fee to match the new shift's fee
             if (!empty($validated['update_shift_fee'])) {
                 $newTotalFee = (float) $newShift->monthly_fee;
                 $discount = (float) $student->discount;
@@ -816,7 +851,7 @@ class StudentController extends Controller
 
     public function publicRegisterForm(string $token)
     {
-        $library = \App\Models\Library::where('admission_token', $token)->firstOrFail();
+        $library = Library::where('admission_token', $token)->firstOrFail();
         $shifts = LibraryShift::where('library_id', $library->id)
             ->where('status', true)
             ->orderBy('start_time')
@@ -824,35 +859,161 @@ class StudentController extends Controller
 
         return view('library.students.public_register', compact('library', 'token', 'shifts'));
     }
+    public function sendAdmissionOtp(Request $request, string $token)
+    {
+        $library = Library::where('admission_token', $token)->firstOrFail();
 
+        $validated = $request->validate([
+            'email' => ['required', 'email:rfc,dns', 'max:100'],
+            'name'  => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+
+        $alreadyExists = Student::where('library_id', $library->id)
+            ->where('email', $email)
+            ->exists();
+
+        if ($alreadyExists) {
+            return response()->json([
+                'ok'      => false,
+                'message' => 'This email is already registered with ' . $library->library_name . '.',
+            ], 422);
+        }
+
+        $throttleKey = 'adm-otp:' . $email . '|' . $request->ip();
+        if (RateLimiter::tooManyAttempts($throttleKey, 3)) {
+            $sec = RateLimiter::availableIn($throttleKey);
+            return response()->json([
+                'ok'      => false,
+                'message' => "Too many OTP requests. Please wait {$sec} seconds.",
+            ], 429);
+        }
+        RateLimiter::hit($throttleKey, 120);
+
+        $otp = (string) random_int(100000, 999999);
+        $cacheKey = 'adm_otp_code:' . $library->id . ':' . md5($email);
+
+        Cache::put($cacheKey, [
+            'otp'      => $otp,
+            'verified' => false,
+            'attempts' => 0,
+        ], now()->addMinutes(10));
+
+        $recipientName = trim((string) ($validated['name'] ?? '')) ?: 'Student';
+
+        try {
+            Mail::to($email)->send(new LibraryNotificationMail([
+                'subject'        => "{$otp} is your Admission Verification OTP — {$library->library_name}",
+                'library_name'   => $library->library_name,
+                'recipient_name' => $recipientName,
+                'badge_text'     => 'EMAIL VERIFICATION OTP',
+                'badge_color'    => '#2563eb',
+                'intro_message'  => "Use the 6-digit One-Time Password (OTP) below to verify your email for online admission at {$library->library_name}.",
+                'details'        => [
+                    'Verification OTP' => $otp,
+                    'Valid For'        => '10 Minutes',
+                    'Email Address'    => $email,
+                ],
+                'footer_note'    => 'Do not share this OTP with anyone. If you did not request this, please ignore.',
+            ]));
+        } catch (\Throwable $e) {
+            Cache::forget($cacheKey);
+            return response()->json([
+                'ok'      => false,
+                'message' => 'Unable to send OTP email right now. Please check your email address and try again.',
+            ], 500);
+        }
+
+        return response()->json([
+            'ok'      => true,
+            'message' => "6-digit OTP sent to {$email}. Please check your Inbox or Spam folder.",
+        ]);
+    }
+
+    public function verifyAdmissionOtp(Request $request, string $token)
+    {
+        $library = Library::where('admission_token', $token)->firstOrFail();
+
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:100'],
+            'otp'   => ['required', 'digits:6'],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+        $cacheKey = 'adm_otp_code:' . $library->id . ':' . md5($email);
+        $record = Cache::get($cacheKey);
+
+        if (!$record) {
+            return response()->json([
+                'ok'      => false,
+                'message' => 'OTP expired or not requested. Please click Send OTP again.',
+            ], 422);
+        }
+
+        if (($record['attempts'] ?? 0) >= 5) {
+            Cache::forget($cacheKey);
+            return response()->json([
+                'ok'      => false,
+                'message' => 'Too many invalid attempts. Please request a new OTP.',
+            ], 429);
+        }
+
+        if ((string) $record['otp'] !== (string) $validated['otp']) {
+            $record['attempts'] = ($record['attempts'] ?? 0) + 1;
+            Cache::put($cacheKey, $record, now()->addMinutes(10));
+
+            return response()->json([
+                'ok'      => false,
+                'message' => 'Invalid OTP. Please enter the correct 6-digit code.',
+            ], 422);
+        }
+
+        $record['verified'] = true;
+        Cache::put($cacheKey, $record, now()->addMinutes(30));
+
+        return response()->json([
+            'ok'      => true,
+            'message' => 'Email verified successfully!',
+        ]);
+    }
     public function publicRegisterStore(Request $request, string $token)
     {
-        $library = \App\Models\Library::where('admission_token', $token)->firstOrFail();
+        $library = Library::where('admission_token', $token)->firstOrFail();
+
+        $request->merge([
+            'mobile'          => substr(preg_replace('/\D/', '', (string) $request->input('mobile')), -10),
+            'guardian_mobile' => $request->filled('guardian_mobile')
+                ? substr(preg_replace('/\D/', '', (string) $request->input('guardian_mobile')), -10)
+                : null,
+            'email'           => strtolower(trim((string) $request->input('email'))),
+        ]);
 
         $validated = $request->validate([
             'name'            => ['required', 'string', 'max:100'],
-            'mobile'          => ['required', 'string', 'max:20'],
-            'email'           => ['nullable', 'email', 'max:100'],
+            'mobile'          => ['required', 'regex:/^[6-9]\d{9}$/'],
+            'email'           => ['required', 'email', 'max:100'],
             'guardian_name'   => ['nullable', 'string', 'max:100'],
-            'guardian_mobile' => ['nullable', 'string', 'max:20'],
+            'guardian_mobile' => ['nullable', 'regex:/^[6-9]\d{9}$/'],
             'address'         => ['nullable', 'string', 'max:500'],
             'admission_date'  => ['required', 'date'],
             'shift_id'        => ['nullable', 'integer'],
             'photo'           => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
+        ], [
+            'mobile.regex'          => 'Please enter a valid 10-digit Indian mobile / WhatsApp number.',
+            'guardian_mobile.regex' => 'Please enter a valid 10-digit guardian mobile number.',
         ]);
 
-        $exists = Student::where('library_id', $library->id)
-            ->where('mobile', trim($validated['mobile']))
-            ->whereIn('status', ['pending', 'active'])
-            ->exists();
+        $cacheKey = 'adm_otp_code:' . $library->id . ':' . md5($validated['email']);
+        $otpRecord = Cache::get($cacheKey);
 
-        if ($exists) {
+        if (!$otpRecord || empty($otpRecord['verified'])) {
             return back()
                 ->withInput()
-                ->withErrors(['mobile' => 'This mobile number is already registered or pending approval in this library.']);
+                ->withErrors(['email' => 'Please verify your email address using the 6-digit OTP before submitting.']);
         }
 
-        // Sequential student code generate karein taaki photo folder bhi usi code se bane
+        // 2. Sequential student code generation
         $cleanName = preg_replace('/[^a-zA-Z\s]/', '', trim($validated['name']));
         $words = array_values(array_filter(explode(' ', $cleanName)));
         $prefix = count($words) >= 3
@@ -865,6 +1026,7 @@ class StudentController extends Controller
             $sequence++;
         } while (Student::where('student_code', $studentCode)->exists());
 
+        // 3. Save Photo inside Library/{library_code}/Students/{studentCode}
         $photoPath = null;
         if ($request->hasFile('photo')) {
             $file = $request->file('photo');
@@ -893,8 +1055,8 @@ class StudentController extends Controller
             'library_id'      => $library->id,
             'student_code'    => $studentCode,
             'name'            => trim($validated['name']),
-            'mobile'          => trim($validated['mobile']),
-            'email'           => $validated['email'] ?? null,
+            'mobile'          => $validated['mobile'],
+            'email'           => $validated['email'],
             'guardian_name'   => $validated['guardian_name'] ?? null,
             'guardian_mobile' => $validated['guardian_mobile'] ?? null,
             'address'         => $validated['address'] ?? null,
@@ -907,7 +1069,10 @@ class StudentController extends Controller
             'payable_fee'     => 0,
             'status'          => 'pending',
         ]);
-        $this->sendStudentMail($library, $validated['email'] ?? null, [
+
+        Cache::forget($cacheKey);
+
+        $this->sendStudentMail($library, $validated['email'], [
             'subject'        => "Registration Received — {$library->library_name}",
             'recipient_name' => trim($validated['name']),
             'badge_text'     => 'REGISTRATION SUBMITTED',
@@ -915,15 +1080,15 @@ class StudentController extends Controller
             'intro_message'  => "Your online registration for {$library->library_name} has been received and is pending admin approval.",
             'details'        => [
                 'Application Code' => $studentCode,
-                'Mobile'           => trim($validated['mobile']),
+                'Mobile'           => $validated['mobile'],
                 'Joining Date'     => $validated['admission_date'],
                 'Status'           => 'Pending Approval',
             ],
             'footer_note'    => 'Please visit the library desk to complete seat allocation and activation.',
         ]);
+
         return back()->with('submitted', true);
     }
-
     public function regenerateInviteToken(Request $request)
     {
         $library = $request->user()->library;
@@ -1058,5 +1223,28 @@ class StudentController extends Controller
         } catch (\Throwable $e) {
             Log::warning('Library mail failed: ' . $e->getMessage());
         }
+    }
+    public function publicReceipt(string $encryptedId)
+    {
+        try {
+            $paymentId = (int) Crypt::decryptString($encryptedId);
+        } catch (DecryptException $e) {
+            abort(404, 'Invalid or tampered receipt link.');
+        }
+
+        $payment = StudentPayment::with(['student.seat', 'student.shift', 'library'])->findOrFail($paymentId);
+        $student = $payment->student;
+        $library = $payment->library;
+
+        return view('library.payments.receipt', compact('payment', 'student', 'library'));
+    }
+    public function deleteInviteToken(Request $request)
+    {
+        $library = $request->user()->library;
+        abort_unless($library, 403, 'Library account not found.');
+
+        $library->update(['admission_token' => null]);
+
+        return redirect()->back()->with('success', 'Self-registration link disabled and deleted.');
     }
 }

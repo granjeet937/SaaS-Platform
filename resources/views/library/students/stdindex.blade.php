@@ -5,9 +5,6 @@
 @section('content')
     @php
         $library = auth()->user()->library;
-        if ($library && empty($library->admission_token)) {
-            $library->update(['admission_token' => strtoupper(\Illuminate\Support\Str::random(16))]);
-        }
         $inviteToken = $library->admission_token ?? '';
         $inviteUrl = $inviteToken ? url('/admission/' . $inviteToken) : '';
         $pendingCount = $library
@@ -76,50 +73,91 @@
         @endif
 
         {{-- Responsive Student Self-Registration Link Card --}}
-        @if ($inviteUrl)
+        @if ($library)
             <div class="card border-0 shadow-sm rounded-4 mb-3"
                 style="background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%); border-left: 4px solid #2563eb !important;">
                 <div class="card-body p-3">
-                    <div class="row align-items-center g-2">
-                        <div class="col-12 col-lg-7">
-                            <div class="d-flex align-items-start align-items-sm-center gap-2">
-                                <div class="bg-primary text-white rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 mt-1 mt-sm-0"
-                                    style="width: 36px; height: 36px;">
-                                    <i class="fa-solid fa-link"></i>
-                                </div>
-                                <div class="min-w-0 flex-grow-1">
-                                    <div class="fw-bold text-primary small">Self-Registration Link</div>
-                                    <div class="text-dark small text-break user-select-all" style="font-size: 0.78rem;">
-                                        {{ $inviteUrl }}</div>
+                    @if ($inviteUrl)
+                        <div class="row align-items-center g-2">
+                            <div class="col-12 col-lg-6">
+                                <div class="d-flex align-items-start align-items-sm-center gap-2">
+                                    <div class="bg-primary text-white rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 mt-1 mt-sm-0"
+                                        style="width: 36px; height: 36px;">
+                                        <i class="fa-solid fa-link"></i>
+                                    </div>
+                                    <div class="min-w-0 flex-grow-1">
+                                        <div class="fw-bold text-primary small">Self-Registration Link</div>
+                                        <div class="text-dark small text-break user-select-all" style="font-size: 0.78rem;">
+                                            {{ $inviteUrl }}
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        <div class="col-12 col-lg-5">
-                            <div class="d-flex gap-2 justify-content-stretch justify-content-lg-end">
-                                <button type="button" id="copyInviteBtn"
-                                    class="btn btn-primary btn-sm rounded-3 flex-grow-1 flex-lg-grow-0 px-3"
-                                    onclick="copyInviteLink('{{ $inviteUrl }}')">
-                                    <i class="fa-regular fa-copy me-1"></i> Copy
-                                </button>
-
-                                <a href="https://wa.me/?text={{ urlencode('Hello! Register online for ' . ($library->library_name ?? 'our study library') . ' using this link: ' . $inviteUrl) }}"
-                                    target="_blank"
-                                    class="btn btn-success btn-sm rounded-3 flex-grow-1 flex-lg-grow-0 px-3">
-                                    <i class="fa-brands fa-whatsapp me-1"></i> Share
-                                </a>
-
-                                <form method="POST" action="/library/students/regenerate-token" class="d-inline"
-                                    onsubmit="return confirm('Generate a new registration link? The previous link will immediately stop working.');">
-                                    @csrf
-                                    <button type="submit" class="btn btn-outline-secondary btn-sm rounded-3 px-2"
-                                        title="Reset & Generate New Link">
-                                        <i class="fa-solid fa-rotate"></i>
+                            <div class="col-12 col-lg-6">
+                                <div class="d-flex flex-wrap gap-2 justify-content-stretch justify-content-lg-end">
+                                    <button type="button" id="copyInviteBtn"
+                                        class="btn btn-primary btn-sm rounded-3 flex-grow-1 flex-lg-grow-0 px-3"
+                                        onclick="copyInviteLink('{{ $inviteUrl }}')">
+                                        <i class="fa-regular fa-copy me-1"></i> Copy
                                     </button>
-                                </form>
+
+                                    <a href="https://wa.me/?text={{ urlencode('Hello! Register online for ' . ($library->library_name ?? 'our study library') . ' using this link: ' . $inviteUrl) }}"
+                                        target="_blank" rel="noopener"
+                                        class="btn btn-success btn-sm rounded-3 flex-grow-1 flex-lg-grow-0 px-3">
+                                        <i class="fa-brands fa-whatsapp me-1"></i> Share
+                                    </a>
+
+                                    {{-- Generate Registration QR Button --}}
+                                    <button type="button" class="btn btn-dark btn-sm rounded-3 px-2.5"
+                                        data-bs-toggle="modal" data-bs-target="#registrationQrModal"
+                                        title="Generate Registration QR Code">
+                                        <i class="fa-solid fa-qrcode me-1"></i> QR
+                                    </button>
+
+                                    {{-- Regenerate Token --}}
+                                    <form method="POST" action="/library/students/regenerate-token" class="d-inline"
+                                        onsubmit="return confirm('Generate a new registration link? The previous link will immediately stop working.');">
+                                        @csrf
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm rounded-3 px-2.5"
+                                            title="Regenerate New Link">
+                                            <i class="fa-solid fa-rotate"></i>
+                                        </button>
+                                    </form>
+
+                                    {{-- Delete / Disable Token (Sets admission_token = null) --}}
+                                    <form method="POST" action="/library/students/delete-token" class="d-inline"
+                                        onsubmit="return confirm('Delete registration link? Students will no longer be able to self-register until you generate a new link.');">
+                                        @csrf
+                                        <button type="submit" class="btn btn-outline-danger btn-sm rounded-3 px-2.5"
+                                            title="Delete Registration Link">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    @else
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="bg-secondary-subtle text-secondary rounded-3 d-flex align-items-center justify-content-center"
+                                    style="width: 36px; height: 36px;">
+                                    <i class="fa-solid fa-link-slash"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-bold text-dark small">Self-Registration Link Disabled</div>
+                                    <div class="text-muted" style="font-size: 0.76rem;">Generate a link so students can
+                                        submit online admission forms.</div>
+                                </div>
+                            </div>
+                            <form method="POST" action="/library/students/regenerate-token">
+                                @csrf
+                                <button type="submit" class="btn btn-primary btn-sm rounded-3 px-3 fw-semibold">
+                                    <i class="fa-solid fa-plus me-1"></i> Generate Registration Link
+                                </button>
+                            </form>
+                        </div>
+                    @endif
                 </div>
             </div>
         @endif
@@ -639,6 +677,131 @@
             if (searchInput) {
                 searchInput.addEventListener('input', filterItems);
             }
+        });
+    </script>
+    {{-- Registration QR Code Modal --}}
+    @if ($inviteUrl)
+        <div class="modal fade" id="registrationQrModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-sm">
+                <div class="modal-content rounded-4 border-0 shadow-lg">
+                    <div class="modal-header border-bottom py-2.5 px-3">
+                        <div>
+                            <h6 class="modal-title fw-bold mb-0">
+                                <i class="fa-solid fa-qrcode text-primary me-1"></i> Admission QR Code
+                            </h6>
+                            <small class="text-muted">{{ $library->library_name }}</small>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+
+                    <div class="modal-body text-center p-3">
+                        <div class="bg-white border rounded-4 p-3 d-inline-block shadow-sm mb-2">
+                            <img id="regQrImg"
+                                src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data={{ urlencode($inviteUrl) }}"
+                                crossorigin="anonymous" alt="Student Registration QR" width="210" height="210"
+                                class="rounded-2">
+                        </div>
+
+                        <div class="fw-bold text-dark small mt-1">Scan to Register Online</div>
+                        <div class="text-muted text-break mt-1" style="font-size: 11px;">{{ $inviteUrl }}</div>
+                    </div>
+
+                    <div class="modal-footer border-top p-2 d-flex gap-2">
+                        <button type="button" class="btn btn-light flex-grow-1 rounded-3 fw-semibold"
+                            data-bs-dismiss="modal">
+                            Close
+                        </button>
+                        <button type="button" id="downloadRegQrBtn"
+                            class="btn btn-primary flex-grow-1 rounded-3 fw-semibold">
+                            <i class="fa-solid fa-download me-1"></i> Save Image
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    @include('partials.upi_qr_helper')
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const downloadBtn = document.getElementById('downloadRegQrBtn');
+            if (!downloadBtn) return;
+
+            downloadBtn.addEventListener('click', async function() {
+                const originalHtml = downloadBtn.innerHTML;
+                downloadBtn.disabled = true;
+                downloadBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Saving...';
+
+                const inviteUrl = @json($inviteUrl);
+                const libraryName = @json($library->library_name ?? 'Study Library');
+                const libraryCode = @json($library->library_code ?? 'LMSP');
+                const qrUrl =
+                    `https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=10&data=${encodeURIComponent(inviteUrl)}`;
+
+                try {
+                    const response = await fetch(qrUrl);
+                    const blob = await response.blob();
+                    const imgBitmap = await createImageBitmap(blob);
+
+                    // Create clean printable/shareable PNG card via Canvas
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 600;
+                    canvas.height = 740;
+                    const ctx = canvas.getContext('2d');
+
+                    // White Card Background
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    // Top Dark Header Banner
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(0, 0, canvas.width, 130);
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 28px Arial, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(libraryName.toUpperCase(), canvas.width / 2, 62);
+
+                    ctx.fillStyle = '#93c5fd';
+                    ctx.font = '600 18px Arial, sans-serif';
+                    ctx.fillText('STUDENT SELF-REGISTRATION', canvas.width / 2, 98);
+
+                    // QR Border Box
+                    ctx.strokeStyle = '#cbd5e1';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(110, 165, 380, 380);
+
+                    // Draw QR Image
+                    ctx.drawImage(imgBitmap, 125, 180, 350, 350);
+
+                    // Instructions & Footer
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = 'bold 24px Arial, sans-serif';
+                    ctx.fillText('Scan QR Code to Apply Online', canvas.width / 2, 605);
+
+                    ctx.fillStyle = '#475569';
+                    ctx.font = '15px Arial, sans-serif';
+                    ctx.fillText(inviteUrl, canvas.width / 2, 645);
+
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.font = '14px Arial, sans-serif';
+                    ctx.fillText('Powered by LMSP', canvas.width / 2, 695);
+
+                    // Trigger PNG download on device
+                    const link = document.createElement('a');
+                    link.download = `${libraryCode}-Registration-QR.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                } catch (err) {
+                    window.open(qrUrl, '_blank');
+                } finally {
+                    downloadBtn.disabled = false;
+                    downloadBtn.innerHTML = originalHtml;
+                }
+            });
         });
     </script>
 @endsection

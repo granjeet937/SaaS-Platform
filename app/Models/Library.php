@@ -31,7 +31,10 @@ class Library extends Model
     {
         return $this->hasMany(User::class);
     }
-
+    public function user()
+    {
+        return $this->hasOne(User::class, 'library_id');
+    }
     public function students(): HasMany
     {
         return $this->hasMany(Student::class);
