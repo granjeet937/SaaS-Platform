@@ -634,7 +634,6 @@ class StudentController extends Controller
                 'Payment Mode'       => strtoupper(str_replace('_', ' ', $validated['payment_method'])),
                 'Payment Date'       => $validated['payment_date'],
                 'Reference No.'      => $validated['reference_number'] ?? '—',
-                'Receipt Link'       => $receiptUrl,
             ],
             'action_text'    => 'View / Print Receipt',
             'action_url'     => $receiptUrl,
@@ -1236,7 +1235,28 @@ class StudentController extends Controller
         $student = $payment->student;
         $library = $payment->library;
 
-        return view('library.payments.receipt', compact('payment', 'student', 'library'));
+        $admissionDate = ($student && $student->admission_date)
+            ? $student->admission_date->copy()->startOfDay()
+            : now()->startOfDay();
+
+        $daysElapsed = max(0, (int) $admissionDate->diffInDays(now()->startOfDay(), false));
+        $totalMonths = (int) floor($daysElapsed / 30) + 1;
+        $totalDue = $student ? round($totalMonths * (float) $student->payable_fee, 2) : 0;
+
+        $totalPaid = $student
+            ? (float) $student->payments()->where('payment_status', 'paid')->sum('amount')
+            : (float) $payment->amount;
+
+        $remainingBalance = max(0, round($totalDue - $totalPaid, 2));
+
+        return view('library.fees.receipt', compact(
+            'library',
+            'payment',
+            'student',
+            'totalDue',
+            'totalPaid',
+            'remainingBalance'
+        ));
     }
     public function deleteInviteToken(Request $request)
     {

@@ -59,9 +59,16 @@
     <div class="container">
         {{-- Action Bar (Hidden in Print) --}}
         <div class="d-flex justify-content-between align-items-center mx-auto mt-3 no-print" style="max-width: 720px;">
-            <a href="{{ url()->previous() }}" class="btn btn-outline-secondary btn-sm">
-                <i class="fa-solid fa-arrow-left me-1"></i> Back
-            </a>
+            @if (request()->routeIs('payments.public-receipt'))
+                <span class="text-muted small fw-semibold">
+                    <i class="fa-solid fa-shield-check text-success me-1"></i> Verified Digital Receipt
+                </span>
+            @else
+                <a href="{{ url()->previous() }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Back
+                </a>
+            @endif
+
             <button onclick="window.print()" class="btn btn-primary btn-sm">
                 <i class="fa-solid fa-print me-1"></i> Print / Save PDF
             </button>
@@ -84,7 +91,7 @@
                         class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 text-uppercase">
                         Payment Receipt
                     </span>
-                    <div class="fw-bold mt-2">Receipt #: REC-{{ str_pad($payment->id, 5, '0', STR_PAD_LEFT) }}</div>
+                    <div class="fw-bold mt-2">Receipt #: RCPT-{{ str_pad($payment->id, 5, '0', STR_PAD_LEFT) }}</div>
                     <div class="text-muted small">
                         Date:
                         {{ $payment->payment_date ? $payment->payment_date->format('d M Y') : now()->format('d M Y') }}
