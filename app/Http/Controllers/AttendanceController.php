@@ -128,7 +128,6 @@ class AttendanceController extends Controller
         $nowTime = now()->format('H:i:s');
 
         $this->recordCheckInSession($library, $student, $date, $nowTime);
-        $this->sendFeeDueReminderIfNeeded($library, $student);
 
         return redirect()->back()->with('success', $student->name . ' checked in.');
     }
@@ -146,6 +145,7 @@ class AttendanceController extends Controller
         $nowTime = now()->format('H:i:s');
 
         $summary = $this->recordCheckOutSession($library, $student, $date, $nowTime);
+        $this->sendFeeDueReminderIfNeeded($library, $student);
 
         return redirect()->back()->with('success', "{$student->name} checked out ({$summary['session_duration']}).");
     }
@@ -305,6 +305,7 @@ class AttendanceController extends Controller
 
         return response()->json(['students' => $results]);
     }
+
     public function kioskPunch(Request $request, $studentId)
     {
         $library = $request->user()->library;
@@ -324,9 +325,10 @@ class AttendanceController extends Controller
             ->whereDate('attendance_date', $today)
             ->first();
 
-        // 1. Agar pehle se inside hai to Check-Out record karein
+        // 1. If already inside, record Check-Out (Check-Out Summary + Fee Reminder if <= 2 days)
         if ($attendance && $attendance->status === 'present' && empty($attendance->check_out_time)) {
             $summary = $this->recordCheckOutSession($library, $student, $today, $nowTime);
+            $this->sendFeeDueReminderIfNeeded($library, $student);
 
             return response()->json([
                 'ok'      => true,
@@ -335,7 +337,7 @@ class AttendanceController extends Controller
             ]);
         }
 
-        // 2. Check-In se PEHLE Shift Window (30 min early grace + shift duration) check karein
+        // 2. Verify Shift Window (30 min early grace + shift duration) before Check-In
         if (!$this->isWithinShiftWindow($student->shift)) {
             $sTime = Carbon::parse($student->shift->start_time)->format('h:i A');
             $eTime = Carbon::parse($student->shift->end_time)->format('h:i A');
@@ -348,9 +350,8 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        // 3. Valid Shift Window ke andar hai to Check-In record karein
+        // 3. Record Check-In (No email sent on Check-In)
         $this->recordCheckInSession($library, $student, $today, $nowTime);
-        $this->sendFeeDueReminderIfNeeded($library, $student);
 
         return response()->json([
             'ok'      => true,
@@ -394,7 +395,7 @@ class AttendanceController extends Controller
     }
 
     /**
-     * Core Check-In Session Recorder + Check-In Email
+     * Core Check-In Session Recorder (No email sent on Check-In)
      */
     private function recordCheckInSession($library, Student $student, string $date, string $nowTime): void
     {
@@ -419,7 +420,12 @@ class AttendanceController extends Controller
             ]);
         }
 
-        $openLog = StudentAttendanceLog::where('library_id', $library->id)->where('student_id', $student->id)->whereDate('attendance_date', $date)->whereNull('check_out_time')->latest('id')->first();
+        $openLog = StudentAttendanceLog::where('library_id', $library->id)
+            ->where('student_id', $student->id)
+            ->whereDate('attendance_date', $date)
+            ->whereNull('check_out_time')
+            ->latest('id')
+            ->first();
 
         $withinShift = $this->isWithinShiftWindow($student->shift);
 
@@ -432,45 +438,27 @@ class AttendanceController extends Controller
                 'within_shift'    => $withinShift ? 1 : 0,
             ]);
         }
+    }
 
-        $sessionNumber = StudentAttendanceLog::where('library_id', $library->id)
-            ->where('student_id', $student->id)
-            ->whereDate('attendance_date', $date)
-            ->count();
-
-        if (!empty($student->email)) {
-            $formattedIn = Carbon::parse($nowTime)->format('h:i A');
-            $shiftLabel = $student->shift?->shift_name ?? 'Standard';
-            $shiftStatus = $withinShift ? 'On-Time (Within Shift)' : 'Outside Scheduled Shift';
-
-            try {
-                Mail::to($student->email)->send(new LibraryNotificationMail([
-                    'subject'        => "Checked In at {$formattedIn} (Session #{$sessionNumber}) — {$library->library_name}",
-                    'library_name'   => $library->library_name,
-                    'recipient_name' => $student->name,
-                    'badge_text'     => 'CHECK-IN CONFIRMED',
-                    'badge_color'    => '#16a34a',
-                    'intro_message'  => "Welcome to {$library->library_name}! Your study session (#{$sessionNumber}) has started.",
-                    'details'        => [
-                        'Student Name'  => $student->name,
-                        'Student ID'    => $student->student_code ?? 'N/A',
-                        'Seat Number'   => $student->seat?->seat_number ?? 'Assigned',
-                        'Date'          => Carbon::parse($date)->format('d M Y'),
-                        'Check-In Time' => $formattedIn,
-                        'Session No.'   => "Session #{$sessionNumber}",
-                        'Shift'         => "{$shiftLabel} ({$shiftStatus})",
-                    ],
-                    'footer_note'    => 'Remember to punch out at the reception kiosk when stepping out or leaving.',
-                ]));
-            } catch (\Throwable $e) {
-                Log::warning("Check-in mail failed for student ID {$student->id}: " . $e->getMessage());
-            }
+    private function formatDuration(int $minutes): string
+    {
+        if ($minutes < 60) {
+            return $minutes . ' min' . ($minutes === 1 ? '' : 's');
         }
+
+        $hours = intdiv($minutes, 60);
+        $mins = $minutes % 60;
+
+        $hText = $hours . ' hr' . ($hours === 1 ? '' : 's');
+        return $mins > 0 ? "{$hText} {$mins} mins" : $hText;
     }
 
     private function recordCheckOutSession($library, Student $student, string $date, string $nowTime): array
     {
-        $attendance = StudentAttendance::where('library_id', $library->id)->where('student_id', $student->id)->whereDate('attendance_date', $date)->first();
+        $attendance = StudentAttendance::where('library_id', $library->id)
+            ->where('student_id', $student->id)
+            ->whereDate('attendance_date', $date)
+            ->first();
         $fallbackInTime = $attendance?->check_in_time ?: $nowTime;
 
         if ($attendance) {
@@ -490,15 +478,19 @@ class AttendanceController extends Controller
             ]);
         }
 
-        // Find open log session
-        $openLog = StudentAttendanceLog::where('library_id', $library->id)->where('student_id', $student->id)->whereDate('attendance_date', $date)->whereNull('check_out_time')->latest('id')->first();
+        $openLog = StudentAttendanceLog::where('library_id', $library->id)
+            ->where('student_id', $student->id)
+            ->whereDate('attendance_date', $date)
+            ->whereNull('check_out_time')
+            ->latest('id')
+            ->first();
 
         $sessionInTime = $openLog ? $openLog->check_in_time : $fallbackInTime;
 
         $inCarbon = Carbon::parse($date . ' ' . $sessionInTime);
         $outCarbon = Carbon::parse($date . ' ' . $nowTime);
         if ($outCarbon->lt($inCarbon)) {
-            $outCarbon->addDay(); // Midnight crossing support
+            $outCarbon->addDay();
         }
 
         $sessionMinutes = max(1, (int) $inCarbon->diffInMinutes($outCarbon));
@@ -530,7 +522,6 @@ class AttendanceController extends Controller
         $sessionDurationText = $this->formatDuration($sessionMinutes);
         $todayTotalText = $this->formatDuration($totalMinutesToday);
 
-        // Build clean history summary line (e.g., "09:00 AM–11:15 AM (2h 15m), 12:00 PM–02:30 PM (2h 30m)")
         $historyLines = $allLogsToday->map(function ($log, $idx) {
             $s = Carbon::parse($log->check_in_time)->format('h:i A');
             $e = $log->check_out_time ? Carbon::parse($log->check_out_time)->format('h:i A') : 'Inside';
@@ -573,19 +564,6 @@ class AttendanceController extends Controller
         ];
     }
 
-    private function formatDuration(int $minutes): string
-    {
-        if ($minutes < 60) {
-            return $minutes . ' min' . ($minutes === 1 ? '' : 's');
-        }
-
-        $hours = intdiv($minutes, 60);
-        $mins = $minutes % 60;
-
-        $hText = $hours . ' hr' . ($hours === 1 ? '' : 's');
-        return $mins > 0 ? "{$hText} {$mins} mins" : $hText;
-    }
-
     private function sendFeeDueReminderIfNeeded($library, Student $student): void
     {
         if (empty($student->email)) {
@@ -618,6 +596,7 @@ class AttendanceController extends Controller
         $cycleStart = $dueDate->copy()->subDays(30);
         $daysLeft = (int) $today->diffInDays($dueDate, false);
 
+        // Send only when due date is <= 2 days away (or due today / overdue), max once per day
         if ($daysLeft > 2) {
             return;
         }

@@ -14,22 +14,37 @@
             --bg-grad: radial-gradient(circle at top right, #1e293b 0%, #0f172a 55%, #090d16 100%);
         }
 
+        html,
         body {
-            background: var(--bg-grad);
             min-height: 100vh;
+            min-height: 100dvh;
+            margin: 0;
+            padding: 0;
+            background: var(--bg-grad);
             color: #fff;
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            user-select: none;
             overflow-x: hidden;
         }
 
+        .kiosk-shell {
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 12px;
+        }
+
         .top-glass-bar {
-            background: rgba(255, 255, 255, 0.06);
+            background: rgba(255, 255, 255, 0.07);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.12);
             border-radius: 16px;
-            max-width: 680px;
+            max-width: 640px;
+            width: 100%;
+            margin: 0 auto;
         }
 
         .live-dot {
@@ -38,6 +53,7 @@
             background: #22c55e;
             border-radius: 50%;
             display: inline-block;
+            flex-shrink: 0;
             box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
             animation: pulseGreen 1.8s infinite;
         }
@@ -59,10 +75,11 @@
         .kiosk-card {
             background: #ffffff;
             color: #0f172a;
-            border-radius: 26px;
+            border-radius: 24px;
             box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
-            max-width: 470px;
+            max-width: 480px;
             width: 100%;
+            margin: 0 auto;
             position: relative;
             overflow: hidden;
         }
@@ -86,72 +103,66 @@
             font-weight: 700;
         }
 
+        .digit-input-group {
+            display: flex;
+            align-items: stretch;
+            gap: 8px;
+        }
+
         .digit-display {
-            font-size: 2.1rem;
-            letter-spacing: 0.45rem;
+            font-size: 1.75rem;
+            letter-spacing: 0.35rem;
             font-weight: 800;
             text-align: center;
             background: #f8fafc;
-            border: 2px solid #e2e8f0;
-            border-radius: 16px;
-            height: 64px;
+            border: 2px solid #cbd5e1;
+            border-radius: 14px;
+            height: 58px;
             color: #0f172a;
             transition: all 0.2s ease;
+            min-width: 0;
         }
 
         .digit-display:focus {
-            border-color: #3b82f6;
-            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.16);
+            border-color: #2563eb;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.16);
             background: #ffffff;
+            outline: none;
         }
 
         .digit-display::placeholder {
-            color: #cbd5e1;
-            letter-spacing: 0.5rem;
+            color: #94a3b8;
+            letter-spacing: 0.35rem;
         }
 
-        .keypad-btn {
-            height: 56px;
-            font-size: 1.4rem;
-            font-weight: 700;
+        .btn-clear-input {
+            height: 58px;
+            padding: 0 16px;
             border-radius: 14px;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            color: #1e293b;
-            box-shadow: 0 2px 0 #cbd5e1;
-            transition: all 0.1s ease;
-        }
-
-        .keypad-btn:hover {
-            background: #f1f5f9;
-            border-color: #cbd5e1;
-        }
-
-        .keypad-btn:active {
-            transform: translateY(2px);
-            box-shadow: 0 0 0 #cbd5e1;
-            background: #e2e8f0;
-        }
-
-        .keypad-btn-clear {
-            background: #fef2f2;
-            border-color: #fecaca;
-            color: #dc2626;
-            box-shadow: 0 2px 0 #fca5a5;
+            font-weight: 700;
             font-size: 0.85rem;
-            letter-spacing: 0.05em;
+            background: #fef2f2;
+            border: 2px solid #fecaca;
+            color: #dc2626;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.15s ease;
         }
 
-        .keypad-btn-clear:hover {
+        .btn-clear-input:hover,
+        .btn-clear-input:active {
             background: #fee2e2;
+            border-color: #fca5a5;
             color: #b91c1c;
         }
 
-        .keypad-btn-back {
-            background: #f1f5f9;
-            border-color: #cbd5e1;
-            color: #475569;
-            box-shadow: 0 2px 0 #94a3b8;
+        #resultsContainer {
+            max-height: 45vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
         }
 
         .student-match-btn {
@@ -161,13 +172,13 @@
             text-align: left;
             background: #ffffff;
             box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+            white-space: normal;
         }
 
         .student-match-btn:hover,
         .student-match-btn:active {
             border-color: #2563eb;
             background: #f8faff;
-            transform: translateY(-1px);
             box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12);
         }
 
@@ -190,9 +201,10 @@
             color: #15803d;
             border: 1px solid #86efac;
             font-weight: 700;
-            font-size: 0.78rem;
-            padding: 6px 12px;
+            font-size: 0.76rem;
+            padding: 6px 11px;
             border-radius: 999px;
+            white-space: nowrap;
         }
 
         .action-pill-out {
@@ -200,87 +212,130 @@
             color: #1d4ed8;
             border: 1px solid #93c5fd;
             font-weight: 700;
-            font-size: 0.78rem;
-            padding: 6px 12px;
+            font-size: 0.76rem;
+            padding: 6px 11px;
             border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 420px) {
+            .kiosk-shell {
+                padding: 10px;
+                gap: 10px;
+            }
+
+            .kiosk-card {
+                padding: 18px 16px !important;
+                border-radius: 20px;
+            }
+
+            .digit-display {
+                font-size: 1.5rem;
+                letter-spacing: 0.25rem;
+                height: 52px;
+            }
+
+            .btn-clear-input {
+                height: 52px;
+                padding: 0 12px;
+                font-size: 0.8rem;
+            }
+        }
+
+        /* Idle Video Screen */
+        #idleScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            background: #000;
+            display: none;
+            cursor: pointer;
+        }
+
+        #idleScreen.active {
+            display: block;
+        }
+
+        #idleVideo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .idle-hint {
+            position: absolute;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.6);
+            color: #fff;
+            padding: 10px 22px;
+            border-radius: 999px;
+            font-weight: 600;
+            white-space: nowrap;
         }
     </style>
 </head>
 
-<body class="d-flex flex-column justify-content-between p-3">
-
-    {{-- Top Glass Bar (No Sidebar / No Admin Links) --}}
-    <div class="top-glass-bar d-flex justify-content-between align-items-center container py-2 px-3">
-        <div class="d-flex align-items-center gap-2">
-            <span class="live-dot"></span>
-            <div>
-                <div class="fw-bold fs-6 lh-sm">{{ $library->library_name ?? 'Study Library' }}</div>
-                <div class="text-white-50" style="font-size: 0.78rem;" id="liveClock">
-                    {{ now()->format('d M Y • h:i:s A') }}
-                </div>
-            </div>
-        </div>
-        <button type="button" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-semibold" data-bs-toggle="modal"
-            data-bs-target="#unlockModal">
-            <i class="fa-solid fa-lock me-1"></i> Admin Exit
-        </button>
-    </div>
-
-    {{-- Center Self-Check-In Card --}}
-    <div class="d-flex justify-content-center align-items-center my-auto py-3">
-        <div class="kiosk-card p-4">
-            <div class="text-center mb-3">
-                <span class="badge kiosk-badge rounded-pill px-3 py-1 mb-2">
-                    <i class="fa-solid fa-fingerprint me-1"></i> SELF ATTENDANCE KIOSK
-                </span>
-                <h4 class="fw-bold mb-1">Mark Your Attendance</h4>
-                <p class="text-muted small mb-0">Enter the first 4 digits of your registered mobile number</p>
-            </div>
-
-            {{-- Persistent Alert Banner (Dismissed only on OK click or new 4-digit search) --}}
-            <div id="punchAlert" class="alert d-none text-center py-3 px-3 rounded-4 mb-3 shadow-sm" role="alert">
-            </div>
-
-            {{-- 4-Digit Input Display --}}
-            <div class="mb-3 position-relative">
-                <input type="tel" id="mobileDigitsInput" class="form-control digit-display" maxlength="10"
-                    inputmode="numeric" placeholder="••••" autocomplete="off" autofocus>
-            </div>
-
-            {{-- Matching Students Results --}}
-            <div id="resultsContainer" class="mb-3"></div>
-
-            {{-- Tactile Touch Keypad --}}
-            <div class="row g-2" id="touchKeypad">
-                @foreach ([1, 2, 3, 4, 5, 6, 7, 8, 9] as $num)
-                    <div class="col-4">
-                        <button type="button" class="btn w-100 keypad-btn" data-key="{{ $num }}">
-                            {{ $num }}
-                        </button>
+<body>
+    <div class="kiosk-shell">
+        {{-- Top Glass Bar (No Sidebar / No Admin Links) --}}
+        <div class="top-glass-bar d-flex justify-content-between align-items-center py-2 px-3 gap-2">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+                <span class="live-dot"></span>
+                <div class="min-w-0">
+                    <div class="fw-bold fs-6 lh-sm text-truncate">{{ $library->library_name ?? 'Study Library' }}</div>
+                    <div class="text-white-50 text-truncate" style="font-size: 0.75rem;" id="liveClock">
+                        {{ now()->format('d M Y • h:i:s A') }}
                     </div>
-                @endforeach
-                <div class="col-4">
-                    <button type="button" class="btn w-100 keypad-btn keypad-btn-clear" id="btnClear">
-                        CLEAR
-                    </button>
-                </div>
-                <div class="col-4">
-                    <button type="button" class="btn w-100 keypad-btn" data-key="0">
-                        0
-                    </button>
-                </div>
-                <div class="col-4">
-                    <button type="button" class="btn w-100 keypad-btn keypad-btn-back" id="btnBackspace"
-                        aria-label="Backspace">
-                        <i class="fa-solid fa-delete-left"></i>
-                    </button>
                 </div>
             </div>
+            <button type="button" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-semibold flex-shrink-0"
+                data-bs-toggle="modal" data-bs-target="#unlockModal">
+                <i class="fa-solid fa-lock me-1"></i> Exit
+            </button>
+        </div>
+
+        {{-- Center Self-Check-In Card --}}
+        <div class="my-auto w-100">
+            <div class="kiosk-card p-4">
+                <div class="text-center mb-3">
+                    <span class="badge kiosk-badge rounded-pill px-3 py-1 mb-2">
+                        <i class="fa-solid fa-fingerprint me-1"></i> SELF ATTENDANCE KIOSK
+                    </span>
+                    <h4 class="fw-bold mb-1">Mark Your Attendance</h4>
+                    <p class="text-muted small mb-0">Tap below and enter the first 4 digits of your mobile number</p>
+                </div>
+
+                {{-- Persistent Alert Banner (Dismissed on OK click, new 4-digit search or idle screen) --}}
+                <div id="punchAlert" class="alert d-none text-center py-3 px-3 rounded-4 mb-3 shadow-sm" role="alert">
+                </div>
+
+                {{-- Native Numeric Keypad Input + Clear Button --}}
+                <div class="digit-input-group mb-2">
+                    <input type="tel" id="mobileDigitsInput" class="form-control digit-display" maxlength="10"
+                        inputmode="numeric" pattern="[0-9]*" placeholder="••••" autocomplete="off" autofocus>
+                    <button type="button" id="btnClear" class="btn btn-clear-input" title="Clear input">
+                        <i class="fa-solid fa-xmark"></i> Clear
+                    </button>
+                </div>
+
+                {{-- Matching Students Results --}}
+                <div id="resultsContainer" class="mt-2"></div>
+            </div>
+        </div>
+
+        <div class="text-center text-white-50 small pb-1">
+            <i class="fa-solid fa-shield-halved me-1"></i> Protected Kiosk Mode • LMSP
         </div>
     </div>
 
-    <div class="text-center text-white-50 small">
-        <i class="fa-solid fa-shield-halved me-1"></i> Protected Kiosk Mode • LMSP
+    {{-- Idle Video Screen (15 second tak koi activity na ho) --}}
+    <div id="idleScreen">
+        <video id="idleVideo" muted loop playsinline preload="auto"
+            data-mobile="{{ asset('image/screensaver-mobile.mp4') }}"
+            data-laptop="{{ asset('image/screensaver-laptop.mp4') }}"></video>
+        <div class="idle-hint">Touch to mark attendance</div>
     </div>
 
     {{-- Admin Unlock Modal (Anti-Autofill & Secure) --}}
@@ -297,7 +352,6 @@
                     <div class="modal-body pt-1">
                         <p class="small text-muted mb-2">Enter your admin password to unlock and return to the
                             dashboard:</p>
-                        {{-- Password input dynamically injected on modal open to block browser saved-password autofill --}}
                         <div id="dynamicPasswordSlot"></div>
                         <div id="unlockError" class="text-danger small mt-1 d-none"></div>
                     </div>
@@ -337,9 +391,11 @@
                 });
             }, 1000);
 
+            // 2. Prevent accidental back navigation without admin password
             history.pushState(null, '', location.href);
             window.addEventListener('popstate', function() {
                 history.pushState(null, '', location.href);
+                hideIdleScreen();
                 unlockModal.show();
             });
 
@@ -353,10 +409,10 @@
                 inputEl.focus();
             }
 
-            // Helper: Show persistent alert with OK button (never auto-hides)
+            // Show persistent alert with OK button
             function showPersistentAlert(type, title, message) {
                 resultsEl.innerHTML = '';
-                inputEl.value = ''; // Clear input so next student can immediately type new 4 digits
+                inputEl.value = '';
 
                 const alertClass = type === 'success' ?
                     'alert-success border-success' :
@@ -385,11 +441,15 @@
                 document.getElementById('kioskAlertOkBtn').addEventListener('click', function() {
                     clearKioskAlert(true);
                 });
+
+                // Message dikhne ke baad 15 second dobara ginti shuru
+                resetIdleTimer();
             }
 
             function triggerSearch() {
                 const digits = inputEl.value.replace(/\D/g, '');
                 inputEl.value = digits;
+                clearTimeout(searchTimer);
 
                 if (digits.length < 4) {
                     resultsEl.innerHTML = '';
@@ -401,15 +461,19 @@
                     punchAlert.innerHTML = '';
                 }
 
-                clearTimeout(searchTimer);
                 searchTimer = setTimeout(() => {
                     resultsEl.innerHTML =
                         '<div class="text-center text-muted small py-2"><i class="fa-solid fa-spinner fa-spin me-1"></i> Searching student profile...</div>';
 
                     fetch(`/library/attendance/kiosk/search?q=${encodeURIComponent(digits)}`)
                         .then(res => res.json())
-                        .then(data => renderStudents(data.students || []))
+                        .then(data => {
+                            // Input badal gaya ya saaf ho gaya to purana result mat dikhao
+                            if (inputEl.value !== digits) return;
+                            renderStudents(data.students || []);
+                        })
                         .catch(() => {
+                            if (inputEl.value !== digits) return;
                             resultsEl.innerHTML =
                                 '<div class="text-center text-danger small py-2">Network error. Please try again.</div>';
                         });
@@ -437,7 +501,7 @@
                     const initials = getInitials(st.name);
 
                     const avatarHtml = st.photo_url ?
-                        `<img src="${st.photo_url}" alt="${st.name}" class="rounded-3 object-fit-cover border flex-shrink-0" style="width:46px;height:46px;">` :
+                        `<img src="${st.photo_url}" alt="${st.name}" class="rounded-3 object-fit-cover border flex-shrink-0" style="width:44px;height:44px;">` :
                         `<div class="student-avatar">${initials}</div>`;
 
                     const badgeHtml = isInside ?
@@ -449,25 +513,27 @@
                         st.shift_name;
 
                     const timeNote = isInside && st.check_in_time ?
-                        `<div class="text-primary fw-semibold" style="font-size:0.74rem;"><i class="fa-regular fa-clock me-1"></i>Checked in at ${st.check_in_time}</div>` :
+                        `<div class="text-primary fw-semibold" style="font-size:0.73rem;"><i class="fa-regular fa-clock me-1"></i>In at ${st.check_in_time}</div>` :
                         (st.check_out_time ?
-                            `<div class="text-muted" style="font-size:0.74rem;">Last check-out: ${st.check_out_time}</div>` :
+                            `<div class="text-muted" style="font-size:0.73rem;">Last out: ${st.check_out_time}</div>` :
                             '');
 
                     return `
-                        <button type="button" class="btn student-match-btn w-100 p-3 mb-2 d-flex justify-content-between align-items-center gap-2"
+                        <button type="button" class="btn student-match-btn w-100 p-2 p-sm-3 mb-2"
                                 onclick="punchStudent(${st.id})">
-                            <div class="d-flex align-items-center gap-3 min-w-0">
-                                ${avatarHtml}
-                                <div class="min-w-0">
-                                    <div class="fw-bold fs-6 text-dark lh-sm text-truncate">${st.name}</div>
-                                    <div class="text-muted small">${st.masked_mobile} &bull; Seat: <strong class="text-dark">${st.seat}</strong></div>
-                                    <div class="text-info-emphasis fw-semibold" style="font-size:0.74rem;"><i class="fa-solid fa-clock me-1"></i>${shiftLine}</div>
-                                    ${timeNote}
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0 flex-grow-1">
+                                    ${avatarHtml}
+                                    <div class="min-w-0 flex-grow-1">
+                                        <div class="fw-bold text-dark lh-sm text-truncate" style="font-size:0.98rem;">${st.name}</div>
+                                        <div class="text-muted" style="font-size:0.78rem;">${st.masked_mobile} &bull; Seat: <strong class="text-dark">${st.seat}</strong></div>
+                                        <div class="text-info-emphasis fw-semibold text-truncate" style="font-size:0.73rem;"><i class="fa-solid fa-clock me-1"></i>${shiftLine}</div>
+                                        ${timeNote}
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="text-end flex-shrink-0">
-                                ${badgeHtml}
+                                <div class="flex-shrink-0">
+                                    ${badgeHtml}
+                                </div>
                             </div>
                         </button>
                     `;
@@ -477,6 +543,9 @@
             window.punchStudent = function(studentId) {
                 if (isPunching) return;
                 isPunching = true;
+
+                // Dismiss mobile keyboard smoothly on punch
+                inputEl.blur();
 
                 resultsEl.innerHTML =
                     '<div class="text-center text-primary fw-semibold py-3"><i class="fa-solid fa-spinner fa-spin me-1"></i> Recording attendance...</div>';
@@ -519,24 +588,89 @@
 
             inputEl.addEventListener('input', triggerSearch);
 
-            // Touch Keypad Events
-            document.querySelectorAll('[data-key]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    if (inputEl.value.length < 10) {
-                        inputEl.value += btn.dataset.key;
-                        triggerSearch();
-                    }
-                });
-            });
-
             document.getElementById('btnClear').addEventListener('click', () => {
                 clearKioskAlert(true);
             });
 
-            document.getElementById('btnBackspace').addEventListener('click', () => {
-                inputEl.value = inputEl.value.slice(0, -1);
-                triggerSearch();
+            // 3. Idle Video Screen
+            const IDLE_TIME = 15000; // 15 second
+            const idleScreen = document.getElementById('idleScreen');
+            const idleVideo = document.getElementById('idleVideo');
+            let idleTimer = null;
+
+            // Screen ke hisab se video: chhoti ya khadi (portrait) screen par mobile wala
+            const mobileScreen = window.matchMedia('(max-width: 768px), (orientation: portrait)');
+
+            function setIdleVideo() {
+                const src = mobileScreen.matches ? idleVideo.dataset.mobile : idleVideo.dataset.laptop;
+                if (idleVideo.getAttribute('src') !== src) {
+                    idleVideo.src = src;
+                }
+            }
+
+            setIdleVideo();
+
+            // Phone ghumane ya window ka size badalne par video badal jaye
+            mobileScreen.addEventListener('change', () => {
+                setIdleVideo();
+                if (idleScreen.classList.contains('active')) {
+                    idleVideo.play().catch(() => {});
+                }
             });
+
+            function resetIdleTimer() {
+                clearTimeout(idleTimer);
+                idleTimer = setTimeout(showIdleScreen, IDLE_TIME);
+            }
+
+            function showIdleScreen() {
+                // Punch chal raha ho ya admin modal khula ho to video mat chalao
+                if (isPunching || unlockModalEl.classList.contains('show')) {
+                    resetIdleTimer();
+                    return;
+                }
+
+                // Pichhle student ka data saaf karo
+                clearTimeout(searchTimer);
+                inputEl.value = '';
+                resultsEl.innerHTML = '';
+                punchAlert.classList.add('d-none');
+                punchAlert.innerHTML = '';
+                inputEl.blur(); // mobile keyboard band
+
+                idleScreen.classList.add('active');
+                idleVideo.muted = true;
+                idleVideo.currentTime = 0;
+                idleVideo.play().catch(() => {});
+            }
+
+            function hideIdleScreen() {
+                idleScreen.classList.remove('active');
+                idleVideo.pause();
+                resetIdleTimer();
+                inputEl.focus();
+            }
+
+            // 'click' use kiya hai taaki touch neeche wale button par na lage
+            idleScreen.addEventListener('click', hideIdleScreen);
+
+            // Koi bhi activity hone par 15 second dobara shuru
+            ['pointerdown', 'touchstart', 'keydown', 'input', 'scroll'].forEach(evt => {
+                document.addEventListener(evt, resetIdleTimer, {
+                    capture: true,
+                    passive: true
+                });
+            });
+
+            // Keyboard ki koi key dabane par bhi video hat jaye
+            document.addEventListener('keydown', e => {
+                if (idleScreen.classList.contains('active')) {
+                    e.preventDefault();
+                    hideIdleScreen();
+                }
+            });
+
+            resetIdleTimer();
 
             // Admin Unlock Form
             const passwordSlot = document.getElementById('dynamicPasswordSlot');
@@ -580,6 +714,7 @@
                 passwordSlot.innerHTML = '';
                 unlockErrEl.classList.add('d-none');
                 inputEl.focus();
+                resetIdleTimer();
             });
 
             document.getElementById('unlockForm').addEventListener('submit', function(e) {
