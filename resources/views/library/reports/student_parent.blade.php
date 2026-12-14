@@ -28,7 +28,7 @@
         }
     </style>
 
-    <div class="container-fluid px-2 px-md-3 py-2" style="max-width: 1000px;">
+    <div class="container-fluid px-2 px-md-3 py-2" style="max-width: 1050px;">
 
         {{-- Top Navigation & Print/WhatsApp Actions --}}
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2 no-print">
@@ -45,6 +45,9 @@
                     \Carbon\Carbon::parse($toDate)->format('d M Y') .
                     "\n" .
                     "• Present Days: {$presentCount} | Absent Days: {$absentCount} ({$attendancePercent}%)\n" .
+                    '• Total Study Time: ' .
+                    ($totalStudyFormatted ?? '0m') .
+                    "\n" .
                     '• Total Fee Paid: ₹' .
                     number_format($totalPaid, 0) .
                     "\n" .
@@ -133,20 +136,24 @@
                     </div>
                 </div>
 
-                {{-- Summary KPIs (Attendance + Fees) --}}
+                {{-- Summary KPIs (Attendance + Study Duration + Fees) --}}
                 <div class="row g-2 mb-4">
                     <div class="col-6 col-md-3">
                         <div class="border rounded-3 p-3 text-center h-100">
-                            <small class="text-muted d-block">Days Present</small>
-                            <div class="fw-bold fs-4 text-success">{{ $presentCount }}</div>
+                            <small class="text-muted d-block">Days Present / Absent</small>
+                            <div class="fw-bold fs-5">
+                                <span class="text-success">{{ $presentCount }}P</span>
+                                <span class="text-muted mx-1">/</span>
+                                <span class="text-danger">{{ $absentCount }}A</span>
+                            </div>
                             <small class="text-muted">{{ $attendancePercent }}% regularity</small>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="border rounded-3 p-3 text-center h-100">
-                            <small class="text-muted d-block">Days Absent</small>
-                            <div class="fw-bold fs-4 text-danger">{{ $absentCount }}</div>
-                            <small class="text-muted">In selected period</small>
+                            <small class="text-muted d-block">Total Study Time</small>
+                            <div class="fw-bold fs-4 text-info-emphasis">{{ $totalStudyFormatted ?? '0m' }}</div>
+                            <small class="text-muted">Logged inside library</small>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
@@ -169,26 +176,45 @@
 
                 {{-- Two-Column Detail: Date-wise Attendance + Fee Payment Receipts --}}
                 <div class="row g-4">
-                    {{-- Left: Date-by-Date Attendance Log --}}
-                    <div class="col-12 col-lg-6">
+                    {{-- Left: Date-by-Date Attendance & Session Duration Log --}}
+                    <div class="col-12 col-lg-7">
                         <h6 class="fw-bold mb-2">
-                            <i class="fa-solid fa-calendar-check text-primary me-1"></i> Date-Wise Attendance Log
+                            <i class="fa-solid fa-calendar-check text-primary me-1"></i> Date-Wise Attendance & Study Log
                         </h6>
                         <div class="table-responsive border rounded-3">
                             <table class="table table-sm table-striped align-middle mb-0 small">
                                 <thead class="table-light">
                                     <tr>
                                         <th class="ps-3">Date</th>
-                                        <th>Day</th>
                                         <th>Status</th>
-                                        <th class="pe-3">In / Out Time</th>
+                                        <th>Sessions (In / Out)</th>
+                                        <th class="text-end pe-3">Time Studied</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @forelse ($attendances as $att)
+                                        @php
+                                            $dateKey = $att->attendance_date->toDateString();
+                                            $dayLogs = isset($logsByDate)
+                                                ? $logsByDate->get($dateKey, collect())
+                                                : collect();
+                                            $dayMins = (int) $dayLogs->sum('duration_minutes');
+                                            $dayHours = intdiv($dayMins, 60);
+                                            $dayRemMins = $dayMins % 60;
+                                            $dayDurationLabel =
+                                                $dayMins > 0
+                                                    ? ($dayHours > 0
+                                                        ? "{$dayHours}h {$dayRemMins}m"
+                                                        : "{$dayRemMins}m")
+                                                    : '—';
+                                        @endphp
                                         <tr>
-                                            <td class="ps-3 fw-semibold">{{ $att->attendance_date->format('d M Y') }}</td>
-                                            <td class="text-muted">{{ $att->attendance_date->format('D') }}</td>
+                                            <td class="ps-3 fw-semibold text-nowrap">
+                                                {{ $att->attendance_date->format('d M Y') }}
+                                                <div class="text-muted fw-normal" style="font-size: 0.72rem;">
+                                                    {{ $att->attendance_date->format('l') }}
+                                                </div>
+                                            </td>
                                             <td>
                                                 @if ($att->status === 'present')
                                                     <span class="badge bg-success-subtle text-success">Present</span>
@@ -196,13 +222,32 @@
                                                     <span class="badge bg-danger-subtle text-danger">Absent</span>
                                                 @endif
                                             </td>
-                                            <td class="pe-3 text-muted">
+                                            <td class="text-muted" style="font-size: 0.78rem;">
                                                 @if ($att->status === 'present')
-                                                    {{ $att->check_in_time ? \Carbon\Carbon::parse($att->check_in_time)->format('h:i A') : '—' }}
-                                                    @if ($att->check_out_time)
-                                                        –
-                                                        {{ \Carbon\Carbon::parse($att->check_out_time)->format('h:i A') }}
+                                                    @if ($dayLogs->isNotEmpty())
+                                                        @foreach ($dayLogs as $idx => $lg)
+                                                            <div>
+                                                                <span
+                                                                    class="fw-semibold text-dark">#{{ $idx + 1 }}:</span>
+                                                                {{ \Carbon\Carbon::parse($lg->check_in_time)->format('h:i A') }}
+                                                                –
+                                                                {{ $lg->check_out_time ? \Carbon\Carbon::parse($lg->check_out_time)->format('h:i A') : 'Inside' }}
+                                                            </div>
+                                                        @endforeach
+                                                    @else
+                                                        {{ $att->check_in_time ? \Carbon\Carbon::parse($att->check_in_time)->format('h:i A') : '—' }}
+                                                        @if ($att->check_out_time)
+                                                            –
+                                                            {{ \Carbon\Carbon::parse($att->check_out_time)->format('h:i A') }}
+                                                        @endif
                                                     @endif
+                                                @else
+                                                    —
+                                                @endif
+                                            </td>
+                                            <td class="text-end pe-3 fw-bold text-primary text-nowrap">
+                                                @if ($att->status === 'present')
+                                                    {{ $dayDurationLabel }}
                                                 @else
                                                     —
                                                 @endif
@@ -221,7 +266,7 @@
                     </div>
 
                     {{-- Right: Fee Payment History --}}
-                    <div class="col-12 col-lg-6">
+                    <div class="col-12 col-lg-5">
                         <h6 class="fw-bold mb-2">
                             <i class="fa-solid fa-wallet text-success me-1"></i> Fee Payment History
                         </h6>

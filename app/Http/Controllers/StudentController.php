@@ -187,7 +187,7 @@ class StudentController extends Controller
             'total_fee'        => ['required', 'numeric', 'min:0', 'max:99999999'],
             'discount'         => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'initial_payment'  => ['nullable', 'numeric', 'min:0', 'max:99999999'],
-            'payment_method'   => ['required', 'in:cash,upi,card,bank_transfer,other'],
+            'payment_method'   => ['required', 'in:cash,upi,other'],
             'reference_number' => ['nullable', 'string', 'max:100'],
             'photo'            => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
         ]);
@@ -581,7 +581,7 @@ class StudentController extends Controller
 
         $validated = $request->validate([
             'amount'           => ['required', 'numeric', 'min:1', 'max:99999999'],
-            'payment_method'   => ['required', 'in:cash,upi,card,bank_transfer,other'],
+            'payment_method'   => ['required', 'in:cash,upi,other'],
             'payment_date'     => ['required', 'date'],
             'reference_number' => ['nullable', 'string', 'max:100'],
             'notes'            => ['nullable', 'string', 'max:255'],
@@ -1112,7 +1112,7 @@ class StudentController extends Controller
             'total_fee'        => ['required', 'numeric', 'min:0', 'max:99999999'],
             'discount'         => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'initial_payment'  => ['nullable', 'numeric', 'min:0', 'max:99999999'],
-            'payment_method'   => ['required', 'in:cash,upi,card,bank_transfer,other'],
+            'payment_method'   => ['required', 'in:cash,upi,other'],
             'reference_number' => ['nullable', 'string', 'max:100'],
         ]);
 

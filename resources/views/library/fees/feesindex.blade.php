@@ -217,7 +217,7 @@
                         <tbody>
                             @forelse ($recentPayments as $payment)
                                 <tr>
-                                    <td class="ps-3 fw-semibold">REC-{{ str_pad($payment->id, 5, '0', STR_PAD_LEFT) }}
+                                    <td class="ps-3 fw-semibold">RCPT-{{ str_pad($payment->id, 5, '0', STR_PAD_LEFT) }}
                                     </td>
                                     <td class="small">
                                         {{ $payment->payment_date ? $payment->payment_date->format('d M Y') : '—' }}</td>

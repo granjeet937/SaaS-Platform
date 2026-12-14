@@ -236,7 +236,7 @@
                                     class="text-danger">*</span></label>
                             <div class="btn-group btn-group-sm w-100" role="group">
                                 @php $selectedMethod = old('payment_method', 'cash'); @endphp
-                                @foreach (['cash' => 'Cash', 'upi' => 'UPI', 'bank_transfer' => 'Bank'] as $val => $label)
+                                @foreach (['cash' => 'Cash', 'upi' => 'UPI',] as $val => $label)
                                     <input type="radio" class="btn-check" name="payment_method"
                                         id="pm_{{ $val }}" value="{{ $val }}"
                                         {{ $selectedMethod === $val ? 'checked' : '' }} required>

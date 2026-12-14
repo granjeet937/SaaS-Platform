@@ -125,9 +125,6 @@
                                 <option value="all" {{ $method === 'all' ? 'selected' : '' }}>All Modes</option>
                                 <option value="cash" {{ $method === 'cash' ? 'selected' : '' }}>Cash</option>
                                 <option value="upi" {{ $method === 'upi' ? 'selected' : '' }}>UPI</option>
-                                <option value="card" {{ $method === 'card' ? 'selected' : '' }}>Card</option>
-                                <option value="bank_transfer" {{ $method === 'bank_transfer' ? 'selected' : '' }}>Bank
-                                    Transfer</option>
                                 <option value="other" {{ $method === 'other' ? 'selected' : '' }}>Other</option>
                             </select>
                         </div>
@@ -203,9 +200,9 @@
                                     <th class="text-end">Balance Due</th>
                                     <th class="text-center">Present</th>
                                     <th class="text-center">Absent</th>
-                                    <th class="pe-3">Status</th>
+                                    <th class="text-center">Study Time</th>
+                                    <th>Status</th>
                                     <th class="text-end pe-3 no-print">Parent Report</th>
-                                    <th class="pe-3">Status</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -241,7 +238,13 @@
                                                 class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ $row->absent_days }}
                                                 d</span>
                                         </td>
-                                        <td class="pe-3">
+                                        <td class="text-center">
+                                            <span
+                                                class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                                                <i class="fa-regular fa-clock me-1"></i>{{ $row->study_duration ?? '0m' }}
+                                            </span>
+                                        </td>
+                                        <td>
                                             @if ($row->student->status === 'active')
                                                 <span class="badge bg-success-subtle text-success">Active</span>
                                             @else
@@ -255,17 +258,10 @@
                                                 <i class="fa-solid fa-file-invoice me-1"></i> Statement
                                             </a>
                                         </td>
-                                        <td class="pe-3">
-                                            @if ($row->student->status === 'active')
-                                                <span class="badge bg-success-subtle text-success">Active</span>
-                                            @else
-                                                <span class="badge bg-secondary-subtle text-secondary">Inactive</span>
-                                            @endif
-                                        </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="10" class="text-center py-4 text-muted">
+                                        <td colspan="13" class="text-center py-4 text-muted">
                                             No student records found for the selected dates and filter.
                                         </td>
                                     </tr>

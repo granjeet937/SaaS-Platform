@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Student;
 use App\Models\StudentAttendance;
+use App\Models\StudentAttendanceLog;
 use App\Models\StudentPayment;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class ReportController extends Controller
@@ -105,6 +107,8 @@ class ReportController extends Controller
                     'Balance Due',
                     'Next Due Date',
                     'Days Present',
+                    'Days Absent',
+                    'Total Study Time',
                     'Status'
                 ]);
 
@@ -121,6 +125,8 @@ class ReportController extends Controller
                         $r->balance,
                         $r->next_due_date->format('Y-m-d'),
                         $r->present_days,
+                        $r->absent_days,
+                        $r->study_duration,
                         ucfirst($r->student->status),
                     ]);
                 }
@@ -151,7 +157,7 @@ class ReportController extends Controller
             foreach ($rows as $pay) {
                 fputcsv($file, [
                     'REC-' . str_pad((string) $pay->id, 5, '0', STR_PAD_LEFT),
-                    $pay->payment_date ? \Carbon\Carbon::parse($pay->payment_date)->format('Y-m-d') : '',
+                    $pay->payment_date ? Carbon::parse($pay->payment_date)->format('Y-m-d') : '',
                     $pay->student->student_code ?? '',
                     $pay->student->name ?? 'Deleted Student',
                     $pay->student->mobile ?? '',
@@ -192,16 +198,24 @@ class ReportController extends Controller
         }
 
         $students = $query->orderByDesc('admission_date')->orderByDesc('id')->get();
+        $studentIds = $students->pluck('id');
 
         $attendanceStats = StudentAttendance::where('library_id', $libraryId)
-            ->whereIn('student_id', $students->pluck('id'))
+            ->whereIn('student_id', $studentIds)
             ->selectRaw("
                 student_id,
                 SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) as present_count,
                 SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) as absent_count
             ")->groupBy('student_id')->get()->keyBy('student_id');
 
-        $rows = $students->map(function ($st) use ($today, $attendanceStats) {
+        // Total study duration (in minutes) per student from student_attendance_logs
+        $studyMinutesByStudent = StudentAttendanceLog::where('library_id', $libraryId)
+            ->whereIn('student_id', $studentIds)
+            ->selectRaw('student_id, SUM(duration_minutes) as total_minutes')
+            ->groupBy('student_id')
+            ->pluck('total_minutes', 'student_id');
+
+        $rows = $students->map(function ($st) use ($today, $attendanceStats, $studyMinutesByStudent) {
             $admissionDate = $st->admission_date ? $st->admission_date->copy()->startOfDay() : $today->copy();
             $daysElapsed = max(0, (int) $admissionDate->diffInDays($today, false));
             $totalMonths = (int) floor($daysElapsed / 30) + 1;
@@ -213,16 +227,20 @@ class ReportController extends Controller
             $nextDueDate = $admissionDate->copy()->addDays($totalMonths * 30);
             $attStat = $attendanceStats->get($st->id);
 
+            $totalStudyMins = (int) ($studyMinutesByStudent[$st->id] ?? 0);
+
             return (object) [
-                'student' => $st,
-                'monthly_fee' => $monthlyFee,
-                'total_months' => $totalMonths,
-                'total_due' => $totalDue,
-                'total_paid' => $totalPaid,
-                'balance' => $balance,
-                'next_due_date' => $nextDueDate,
-                'present_days' => (int) ($attStat->present_count ?? 0),
-                'absent_days' => (int) ($attStat->absent_count ?? 0),
+                'student'             => $st,
+                'monthly_fee'         => $monthlyFee,
+                'total_months'        => $totalMonths,
+                'total_due'           => $totalDue,
+                'total_paid'          => $totalPaid,
+                'balance'             => $balance,
+                'next_due_date'       => $nextDueDate,
+                'present_days'        => (int) ($attStat->present_count ?? 0),
+                'absent_days'         => (int) ($attStat->absent_count ?? 0),
+                'total_study_minutes' => $totalStudyMins,
+                'study_duration'      => $this->formatStudyDuration($totalStudyMins),
             ];
         });
 
@@ -284,12 +302,15 @@ class ReportController extends Controller
 
         return $payments;
     }
+
     public function studentParentReport(Request $request, $id)
     {
         $library = $request->user()->library;
         abort_unless($library, 403, 'Library account not found.');
+
         $student = Student::where('library_id', $library->id)
-            ->with(['seat', 'payments' => fn($q) => $q->where('payment_status', 'paid')->orderByDesc('payment_date')->orderByDesc('id')])->findOrFail($id);
+            ->with(['seat', 'payments' => fn($q) => $q->where('payment_status', 'paid')->orderByDesc('payment_date')->orderByDesc('id')])
+            ->findOrFail($id);
 
         $defaultFrom = $student->admission_date
             ? $student->admission_date->copy()->max(now()->startOfMonth())->toDateString()
@@ -299,7 +320,24 @@ class ReportController extends Controller
         $toDate = $request->query('to_date', now()->toDateString());
 
         $attendances = StudentAttendance::where('library_id', $library->id)
-            ->where('student_id', $student->id)->whereBetween('attendance_date', [$fromDate, $toDate])->orderByDesc('attendance_date')->get();
+            ->where('student_id', $student->id)
+            ->whereBetween('attendance_date', [$fromDate, $toDate])
+            ->orderByDesc('attendance_date')
+            ->get();
+
+        // Session logs from student_attendance_logs for date-wise duration & session breakdown
+        $attendanceLogs = StudentAttendanceLog::where('library_id', $library->id)
+            ->where('student_id', $student->id)
+            ->whereBetween('attendance_date', [$fromDate, $toDate])
+            ->orderBy('id')
+            ->get();
+
+        $logsByDate = $attendanceLogs->groupBy(function ($log) {
+            return Carbon::parse($log->attendance_date)->toDateString();
+        });
+
+        $totalStudyMinutes = (int) $attendanceLogs->sum('duration_minutes');
+        $totalStudyFormatted = $this->formatStudyDuration($totalStudyMinutes);
 
         $presentCount = $attendances->where('status', 'present')->count();
         $absentCount = $attendances->where('status', 'absent')->count();
@@ -326,6 +364,9 @@ class ReportController extends Controller
             'fromDate',
             'toDate',
             'attendances',
+            'logsByDate',
+            'totalStudyMinutes',
+            'totalStudyFormatted',
             'presentCount',
             'absentCount',
             'attendancePercent',
@@ -335,5 +376,21 @@ class ReportController extends Controller
             'balanceDue',
             'nextDueDate'
         ));
+    }
+
+    private function formatStudyDuration(int $minutes): string
+    {
+        if ($minutes <= 0) {
+            return '0m';
+        }
+
+        $hours = intdiv($minutes, 60);
+        $mins = $minutes % 60;
+
+        if ($hours > 0 && $mins > 0) {
+            return "{$hours}h {$mins}m";
+        }
+
+        return $hours > 0 ? "{$hours}h" : "{$mins}m";
     }
 }

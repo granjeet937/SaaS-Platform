@@ -534,8 +534,6 @@
                                 <select name="payment_method" class="form-select">
                                     <option value="cash">Cash</option>
                                     <option value="upi">UPI</option>
-                                    <option value="card">Card</option>
-                                    <option value="bank_transfer">Bank Transfer</option>
                                     <option value="other">Other</option>
                                 </select>
                             </div>
