@@ -48,14 +48,17 @@
                 </div>
                 <div class="text-end">
                     <div class="fw-bold text-uppercase">
-                        {{ $tab === 'payments' ? 'Payment Collection Report' : 'Student Admission & Fee Report' }}</div>
+                        {{ $tab === 'payments' ? 'Payment Collection Report' : 'Student Admission & Fee Report' }}
+                    </div>
                     <small class="text-muted">Period: {{ \Carbon\Carbon::parse($fromDate)->format('d M Y') }} to
                         {{ \Carbon\Carbon::parse($toDate)->format('d M Y') }}</small>
                 </div>
             </div>
         </div>
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2 no-print">
+        {{-- Top Header & Export/Print Actions (Mobile Responsive) --}}
+        <div
+            class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center mb-3 gap-2 no-print">
             <div>
                 <h5 class="fw-bold mb-0">Reports & Analytics</h5>
                 <small class="text-muted">Generate, filter, print or export student & payment ledgers</small>
@@ -63,31 +66,32 @@
 
             <div class="d-flex gap-2">
                 <a href="/library/reports/export?tab={{ $tab }}&from_date={{ $fromDate }}&to_date={{ $toDate }}&status={{ $status }}&method={{ $method }}&search={{ urlencode($search) }}"
-                    class="btn btn-success btn-sm">
-                    <i class="fa-solid fa-file-excel me-1"></i> Export Excel (CSV)
+                    class="btn btn-success btn-sm flex-fill flex-sm-grow-0">
+                    <i class="fa-solid fa-file-excel me-1"></i> Export CSV
                 </a>
-                <button type="button" onclick="window.print()" class="btn btn-dark btn-sm">
-                    <i class="fa-solid fa-print me-1"></i> Print Report
+                <button type="button" onclick="window.print()" class="btn btn-dark btn-sm flex-fill flex-sm-grow-0">
+                    <i class="fa-solid fa-print me-1"></i> Print
                 </button>
             </div>
         </div>
 
-        {{-- Global Tab Switcher --}}
-        <ul class="nav nav-pills bg-white p-1 rounded-3 shadow-sm mb-3 d-inline-flex no-print">
+        {{-- Responsive Tab Switcher --}}
+        <ul class="nav nav-pills nav-fill bg-white p-1 rounded-3 shadow-sm mb-3 d-flex d-sm-inline-flex no-print">
             <li class="nav-item">
                 <a class="nav-link py-1 px-3 fw-semibold {{ $tab === 'students' ? 'active' : 'text-dark' }}"
                     href="/library/reports?tab=students&from_date={{ $fromDate }}&to_date={{ $toDate }}">
-                    <i class="fa-solid fa-users me-1"></i> Student Report
+                    <i class="fa-solid fa-users me-1"></i> Students
                 </a>
             </li>
             <li class="nav-item">
                 <a class="nav-link py-1 px-3 fw-semibold {{ $tab === 'payments' ? 'active' : 'text-dark' }}"
                     href="/library/reports?tab=payments&from_date={{ $fromDate }}&to_date={{ $toDate }}">
-                    <i class="fa-solid fa-indian-rupee-sign me-1"></i> Payment Report
+                    <i class="fa-solid fa-indian-rupee-sign me-1"></i> Payments
                 </a>
             </li>
         </ul>
 
+        {{-- Filter Bar --}}
         <div class="card border-0 shadow-sm rounded-3 mb-3 no-print">
             <div class="card-body p-3">
                 <form method="GET" action="/library/reports" class="row g-2 align-items-end">
@@ -153,14 +157,14 @@
         @if ($tab === 'students')
             <div class="row g-2 mb-3">
                 <div class="col-6 col-md-3">
-                    <div class="card border-0 shadow-sm p-3">
+                    <div class="card border-0 shadow-sm p-3 h-100">
                         <small class="text-muted">Students Listed</small>
                         <div class="fw-bold fs-4">{{ $studentSummary['total_count'] }}</div>
                         <small class="text-success">{{ $studentSummary['active_count'] }} active</small>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
-                    <div class="card border-0 shadow-sm p-3">
+                    <div class="card border-0 shadow-sm p-3 h-100">
                         <small class="text-muted">Monthly Fee Value</small>
                         <div class="fw-bold fs-4 text-primary">
                             ₹{{ number_format($studentSummary['total_monthly_fee'], 0) }}</div>
@@ -168,15 +172,15 @@
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
-                    <div class="card border-0 shadow-sm p-3">
+                    <div class="card border-0 shadow-sm p-3 h-100">
                         <small class="text-muted">Total Fee Collected</small>
-                        <div class="fw-bold fs-4 text-success">₹{{ number_format($studentSummary['total_collected'], 0) }}
-                        </div>
+                        <div class="fw-bold fs-4 text-success">
+                            ₹{{ number_format($studentSummary['total_collected'], 0) }}</div>
                         <small class="text-muted">From listed students</small>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
-                    <div class="card border-0 shadow-sm p-3">
+                    <div class="card border-0 shadow-sm p-3 h-100">
                         <small class="text-muted">Pending Dues</small>
                         <div class="fw-bold fs-4 text-danger">₹{{ number_format($studentSummary['total_due'], 0) }}</div>
                         <small class="text-muted">30-day cycle balance</small>
@@ -187,7 +191,7 @@
             <div class="card border-0 shadow-sm rounded-3">
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0 small">
+                        <table class="table table-hover align-middle mb-0 small text-nowrap">
                             <thead class="table-light">
                                 <tr>
                                     <th class="ps-3">#</th>
@@ -230,13 +234,14 @@
                                         </td>
                                         <td class="text-center">
                                             <span
-                                                class="badge bg-success-subtle text-success border border-success-subtle">{{ $row->present_days }}
-                                                d</span>
+                                                class="badge bg-success-subtle text-success border border-success-subtle">
+                                                {{ $row->present_days }} d
+                                            </span>
                                         </td>
                                         <td class="text-center">
-                                            <span
-                                                class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ $row->absent_days }}
-                                                d</span>
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                                                {{ $row->absent_days }} d
+                                            </span>
                                         </td>
                                         <td class="text-center">
                                             <span
@@ -277,7 +282,7 @@
         @if ($tab === 'payments')
             <div class="row g-2 mb-3">
                 <div class="col-6 col-md-3">
-                    <div class="card border-0 shadow-sm p-3">
+                    <div class="card border-0 shadow-sm p-3 h-100">
                         <small class="text-muted">Total Collection</small>
                         <div class="fw-bold fs-4 text-success">₹{{ number_format($paymentSummary['total_amount'], 0) }}
                         </div>
@@ -285,14 +290,14 @@
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
-                    <div class="card border-0 shadow-sm p-3">
+                    <div class="card border-0 shadow-sm p-3 h-100">
                         <small class="text-muted">Cash Received</small>
                         <div class="fw-bold fs-4 text-dark">₹{{ number_format($paymentSummary['cash_amount'], 0) }}</div>
                         <small class="text-muted">Offline counter</small>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
-                    <div class="card border-0 shadow-sm p-3">
+                    <div class="card border-0 shadow-sm p-3 h-100">
                         <small class="text-muted">UPI Received</small>
                         <div class="fw-bold fs-4 text-primary">₹{{ number_format($paymentSummary['upi_amount'], 0) }}
                         </div>
@@ -300,7 +305,7 @@
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
-                    <div class="card border-0 shadow-sm p-3">
+                    <div class="card border-0 shadow-sm p-3 h-100">
                         <small class="text-muted">Card / Bank / Other</small>
                         <div class="fw-bold fs-4 text-secondary">₹{{ number_format($paymentSummary['other_amount'], 0) }}
                         </div>
@@ -312,7 +317,7 @@
             <div class="card border-0 shadow-sm rounded-3">
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0 small">
+                        <table class="table table-hover align-middle mb-0 small text-nowrap">
                             <thead class="table-light">
                                 <tr>
                                     <th class="ps-3">Receipt #</th>
@@ -323,14 +328,13 @@
                                     <th>Ref / UTR</th>
                                     <th class="text-end">Amount</th>
                                     <th class="text-end pe-3 no-print">Receipt</th>
-
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse ($paymentRows as $pay)
                                     <tr>
                                         <td class="ps-3 fw-semibold">
-                                            REC-{{ str_pad((string) $pay->id, 5, '0', STR_PAD_LEFT) }}
+                                            RCPT-{{ str_pad((string) $pay->id, 5, '0', STR_PAD_LEFT) }}
                                         </td>
                                         <td>{{ $pay->payment_date ? \Carbon\Carbon::parse($pay->payment_date)->format('d M Y') : '—' }}
                                         </td>

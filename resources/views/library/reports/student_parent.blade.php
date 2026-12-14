@@ -30,8 +30,9 @@
 
     <div class="container-fluid px-2 px-md-3 py-2" style="max-width: 1050px;">
 
-        {{-- Top Navigation & Print/WhatsApp Actions --}}
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2 no-print">
+        {{-- Top Navigation & Print/WhatsApp Actions (Mobile Responsive) --}}
+        <div
+            class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center mb-3 gap-2 no-print">
             <a href="/library/reports?tab=students" class="btn btn-outline-secondary btn-sm">
                 <i class="fa-solid fa-arrow-left me-1"></i> Back to Student Report
             </a>
@@ -62,32 +63,34 @@
             <div class="d-flex gap-2">
                 @if ($targetPhone)
                     <a href="https://wa.me/{{ $targetPhone }}?text={{ urlencode($waMessage) }}" target="_blank"
-                        class="btn btn-success btn-sm">
+                        class="btn btn-success btn-sm flex-fill flex-sm-grow-0">
                         <i class="fa-brands fa-whatsapp me-1"></i> Send to Parent
                     </a>
                 @endif
-                <button type="button" onclick="window.print()" class="btn btn-dark btn-sm">
+                <button type="button" onclick="window.print()" class="btn btn-dark btn-sm flex-fill flex-sm-grow-0">
                     <i class="fa-solid fa-print me-1"></i> Print Statement
                 </button>
             </div>
         </div>
 
-        {{-- Date Filter Bar --}}
+        {{-- Mobile-Friendly Date Filter Bar --}}
         <div class="card border-0 shadow-sm rounded-3 mb-3 no-print">
             <div class="card-body py-2 px-3">
                 <form method="GET" action="/library/reports/student/{{ $student->id }}" class="row g-2 align-items-end">
-                    <div class="col-5 col-sm-4">
+                    <div class="col-6 col-sm-4">
                         <label class="form-label small fw-semibold mb-1">Attendance From</label>
                         <input type="date" name="from_date" class="form-control form-control-sm"
                             value="{{ $fromDate }}">
                     </div>
-                    <div class="col-5 col-sm-4">
+                    <div class="col-6 col-sm-4">
                         <label class="form-label small fw-semibold mb-1">Attendance To</label>
                         <input type="date" name="to_date" class="form-control form-control-sm"
                             value="{{ $toDate }}">
                     </div>
-                    <div class="col-2 col-sm-4">
-                        <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
+                    <div class="col-12 col-sm-4">
+                        <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">
+                            <i class="fa-solid fa-filter me-1"></i> Apply Filter
+                        </button>
                     </div>
                 </form>
             </div>
@@ -96,7 +99,7 @@
         {{-- Printable Parent Report Sheet --}}
         <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-3">
             {{-- Letterhead --}}
-            <div class="bg-primary text-white p-4">
+            <div class="bg-primary text-white p-3 p-md-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
                     <div>
                         <div class="text-uppercase small opacity-75 fw-semibold">Student Attendance & Fee Statement</div>
@@ -113,7 +116,7 @@
                 </div>
             </div>
 
-            <div class="card-body p-4">
+            <div class="card-body p-3 p-md-4">
                 {{-- Student & Guardian Profile Strip --}}
                 <div class="row g-3 bg-light rounded-3 p-3 mb-4 border">
                     <div class="col-6 col-md-3">
@@ -222,7 +225,7 @@
                                                     <span class="badge bg-danger-subtle text-danger">Absent</span>
                                                 @endif
                                             </td>
-                                            <td class="text-muted" style="font-size: 0.78rem;">
+                                            <td class="text-muted text-nowrap" style="font-size: 0.78rem;">
                                                 @if ($att->status === 'present')
                                                     @if ($dayLogs->isNotEmpty())
                                                         @foreach ($dayLogs as $idx => $lg)
@@ -271,7 +274,7 @@
                             <i class="fa-solid fa-wallet text-success me-1"></i> Fee Payment History
                         </h6>
                         <div class="table-responsive border rounded-3">
-                            <table class="table table-sm table-striped align-middle mb-0 small">
+                            <table class="table table-sm table-striped align-middle mb-0 small text-nowrap">
                                 <thead class="table-light">
                                     <tr>
                                         <th class="ps-3">Date</th>
@@ -286,7 +289,7 @@
                                             <td class="ps-3">
                                                 {{ \Carbon\Carbon::parse($pay->payment_date)->format('d M Y') }}</td>
                                             <td class="text-muted">
-                                                REC-{{ str_pad((string) $pay->id, 5, '0', STR_PAD_LEFT) }}</td>
+                                                RCPT-{{ str_pad((string) $pay->id, 5, '0', STR_PAD_LEFT) }}</td>
                                             <td class="text-uppercase">{{ str_replace('_', ' ', $pay->payment_method) }}
                                             </td>
                                             <td class="text-end pe-3 fw-bold text-success">

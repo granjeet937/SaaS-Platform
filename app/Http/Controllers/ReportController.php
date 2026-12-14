@@ -156,7 +156,7 @@ class ReportController extends Controller
 
             foreach ($rows as $pay) {
                 fputcsv($file, [
-                    'REC-' . str_pad((string) $pay->id, 5, '0', STR_PAD_LEFT),
+                    'RCPT-' . str_pad((string) $pay->id, 5, '0', STR_PAD_LEFT),
                     $pay->payment_date ? Carbon::parse($pay->payment_date)->format('Y-m-d') : '',
                     $pay->student->student_code ?? '',
                     $pay->student->name ?? 'Deleted Student',
