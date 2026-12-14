@@ -151,10 +151,20 @@
                             </div>
                         </div>
 
+                        {{-- Auto-Resized & Compressed Photo Upload --}}
                         <div class="col-12">
                             <label class="form-label small fw-semibold mb-1">Student Photo (Optional)</label>
-                            <input type="file" name="photo" class="form-control"
-                                accept="image/png,image/jpeg,image/webp">
+                            <input type="file" name="photo" id="studentPhotoInput" class="form-control"
+                                accept="image/*">
+                            <div id="photoCompressStatus" class="small text-muted mt-1" style="font-size: 0.75rem;">
+                                Any photo size is accepted — automatically resized for fast upload.
+                            </div>
+                            <div id="photoPreviewWrap" class="mt-2 d-none align-items-center gap-2">
+                                <img id="photoPreviewImg" src="" alt="Preview"
+                                    class="rounded-3 border object-fit-cover" style="width: 56px; height: 56px;">
+                                <span id="photoSizeBadge"
+                                    class="badge bg-success-subtle text-success border border-success-subtle"></span>
+                            </div>
                         </div>
 
                         <div class="col-12">
@@ -191,7 +201,14 @@
             const verifiedBadge = document.getElementById('emailVerifiedBadge');
             const submitBtn = document.getElementById('submitRegBtn');
 
+            const photoInput = document.getElementById('studentPhotoInput');
+            const photoStatus = document.getElementById('photoCompressStatus');
+            const photoPreviewWrap = document.getElementById('photoPreviewWrap');
+            const photoPreviewImg = document.getElementById('photoPreviewImg');
+            const photoSizeBadge = document.getElementById('photoSizeBadge');
+
             let isEmailVerified = false;
+            let isCompressingPhoto = false;
             let resendTimer = null;
 
             // Enforce digits-only on mobile fields
@@ -200,6 +217,124 @@
                     this.value = this.value.replace(/\D/g, '');
                 });
             });
+
+            // Auto Resize & Compress Any Uploaded Photo to Max 800x800 JPEG (~150-250 KB)
+            function compressImageFile(file, maxDim = 800, quality = 0.82) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onerror = () => reject(new Error('Could not read image'));
+                    reader.onload = function(event) {
+                        const img = new Image();
+                        img.onerror = () => reject(new Error('Invalid image file'));
+                        img.onload = function() {
+                            let width = img.width;
+                            let height = img.height;
+
+                            if (width > maxDim || height > maxDim) {
+                                if (width > height) {
+                                    height = Math.round((height * maxDim) / width);
+                                    width = maxDim;
+                                } else {
+                                    width = Math.round((width * maxDim) / height);
+                                    height = maxDim;
+                                }
+                            }
+
+                            const canvas = document.createElement('canvas');
+                            canvas.width = width;
+                            canvas.height = height;
+
+                            const ctx = canvas.getContext('2d');
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fillRect(0, 0, width, height);
+                            ctx.drawImage(img, 0, 0, width, height);
+
+                            canvas.toBlob(
+                                (blob) => {
+                                    if (!blob) {
+                                        reject(new Error('Compression failed'));
+                                        return;
+                                    }
+                                    const baseName = (file.name || 'student_photo').replace(
+                                        /\.[^/.]+$/, '');
+                                    const compressedFile = new File([blob], `${baseName}.jpg`, {
+                                        type: 'image/jpeg',
+                                        lastModified: Date.now(),
+                                    });
+                                    resolve(compressedFile);
+                                },
+                                'image/jpeg',
+                                quality
+                            );
+                        };
+                        img.src = event.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            if (photoInput) {
+                photoInput.addEventListener('change', async function() {
+                    const file = this.files && this.files[0];
+                    if (!file) {
+                        photoPreviewWrap.classList.add('d-none');
+                        photoPreviewWrap.classList.remove('d-flex');
+                        photoStatus.className = 'small text-muted mt-1';
+                        photoStatus.textContent =
+                            'Any photo size is accepted — automatically resized for fast upload.';
+                        return;
+                    }
+
+                    if (!file.type.startsWith('image/')) {
+                        this.value = '';
+                        photoStatus.className = 'small text-danger mt-1';
+                        photoStatus.textContent = 'Please select a valid image file.';
+                        return;
+                    }
+
+                    isCompressingPhoto = true;
+                    const originalKB = Math.round(file.size / 1024);
+                    photoStatus.className = 'small text-primary mt-1';
+                    photoStatus.innerHTML =
+                        '<i class="fa-solid fa-spinner fa-spin me-1"></i> Optimizing photo size...';
+
+                    try {
+                        const compressed = await compressImageFile(file, 800, 0.82);
+
+                        // Replace input file with compressed file using DataTransfer
+                        const dataTransfer = new DataTransfer();
+                        dataTransfer.items.add(compressed);
+                        photoInput.files = dataTransfer.files;
+
+                        const newKB = Math.max(1, Math.round(compressed.size / 1024));
+                        photoPreviewImg.src = URL.createObjectURL(compressed);
+                        photoSizeBadge.textContent =
+                            `Ready (${newKB} KB${originalKB > newKB ? ` • reduced from ${originalKB} KB` : ''})`;
+                        photoPreviewWrap.classList.remove('d-none');
+                        photoPreviewWrap.classList.add('d-flex');
+
+                        photoStatus.className = 'small text-success mt-1';
+                        photoStatus.textContent = 'Photo optimized and ready for upload.';
+                    } catch (err) {
+                        // Fallback: keep original file if browser canvas fails
+                        photoStatus.className = 'small text-muted mt-1';
+                        photoStatus.textContent = 'Photo selected.';
+                    } finally {
+                        isCompressingPhoto = false;
+                    }
+                });
+            }
+
+            const regForm = document.getElementById('publicAdmissionForm');
+            if (regForm) {
+                regForm.addEventListener('submit', function(e) {
+                    if (isCompressingPhoto) {
+                        e.preventDefault();
+                        photoStatus.className = 'small text-warning-emphasis mt-1';
+                        photoStatus.textContent = 'Please wait 1 second while photo finishes optimizing...';
+                    }
+                });
+            }
 
             function setStatus(text, type = 'muted') {
                 statusMsg.className = `small mt-1 text-${type}`;

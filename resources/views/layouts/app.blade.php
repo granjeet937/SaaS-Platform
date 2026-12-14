@@ -205,7 +205,73 @@
         });
         document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
     </script>
+    <script>
+        // 1. Global Double-Submit Protection
+        document.addEventListener('submit', function(e) {
+            if (e.defaultPrevented) return; // Agar kisi validation script ne submit roka ho
 
+            const form = e.target;
+            if (!form || form.tagName !== 'FORM') return;
+
+            const method = (form.getAttribute('method') || 'GET').toUpperCase();
+            if (method === 'GET') return;
+
+            if (form.dataset.locked === 'true') {
+                e.preventDefault();
+                return false;
+            }
+
+            form.dataset.locked = 'true';
+
+            const btns = form.querySelectorAll('button[type="submit"], input[type="submit"]');
+            btns.forEach(btn => {
+                btn.disabled = true;
+                if (btn.tagName === 'BUTTON') {
+                    btn.dataset.oldText = btn.innerHTML;
+                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Processing...';
+                }
+            });
+
+            // Slow network fallback: 10 second tak response na aaye to dubara try karne de
+            setTimeout(() => {
+                form.dataset.locked = 'false';
+                btns.forEach(btn => {
+                    btn.disabled = false;
+                    if (btn.dataset.oldText) {
+                        btn.innerHTML = btn.dataset.oldText;
+                    }
+                });
+            }, 10000);
+        });
+
+        // 2. Disable Right-Click & Inspect / View-Source Shortcuts
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+        });
+
+        document.addEventListener('keydown', function(e) {
+            const key = e.key ? e.key.toUpperCase() : '';
+
+            // F12
+            if (e.key === 'F12' || e.keyCode === 123) {
+                e.preventDefault();
+                return false;
+            }
+
+            // Ctrl+Shift+I / J / C (Windows/Linux) or Cmd+Option+I / J / C (Mac)
+            if ((e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(key)) ||
+                (e.metaKey && e.altKey && ['I', 'J', 'C'].includes(key))) {
+                e.preventDefault();
+                return false;
+            }
+
+            // Ctrl+U or Cmd+U (View Page Source)
+            if ((e.ctrlKey || e.metaKey) && key === 'U') {
+                e.preventDefault();
+                return false;
+            }
+        });
+    </script>
     @stack('scripts')
 </body>
 
