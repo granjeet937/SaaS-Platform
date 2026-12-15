@@ -30,7 +30,12 @@ Route::get('/library-registration', function () {
     return view('library.registration');
 });
 Route::get('/receipt/{encryptedId}', [StudentController::class, 'publicReceipt'])->name('payments.public-receipt')->middleware('signed');
-
+Route::middleware('guest')->group(function () {
+    Route::get('/forgot-password', [LibraryController::class, 'showForgotPasswordForm'])->name('password.request');
+    Route::post('/forgot-password', [LibraryController::class, 'sendPasswordResetLink'])->name('password.email');
+    Route::get('/reset-password/{token}', [LibraryController::class, 'showResetPasswordForm'])->name('password.reset');
+    Route::post('/reset-password', [LibraryController::class, 'resetPassword'])->name('password.update');
+});
 // Public Student Self-Registration (Token Protected)
 Route::get('/admission/{token}', [StudentController::class, 'publicRegisterForm'])->name('public.admission.form');
 Route::post('/admission/{token}', [StudentController::class, 'publicRegisterStore'])->middleware('throttle:10,1')->name('public.admission.store');

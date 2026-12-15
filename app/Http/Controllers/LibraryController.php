@@ -526,4 +526,122 @@ class LibraryController extends Controller
             'weeklyAttendance'
         ));
     }
+    public function showForgotPasswordForm()
+    {
+        return view('auth.forgot-password');
+    }
+
+    public function sendPasswordResetLink(Request $request)
+    {
+        $request->validate([
+            'email' => ['required', 'email', 'max:150'],
+        ]);
+
+        $email = strtolower(trim($request->input('email')));
+        $throttleKey = 'pwd-reset:' . $email . '|' . $request->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 3)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+            return back()->withInput()->withErrors([
+                'email' => "Too many requests. Please try again in {$seconds} seconds.",
+            ]);
+        }
+
+        RateLimiter::hit($throttleKey, 120);
+
+        $user = User::where('email', $email)->first();
+
+        // Generic response so unregistered emails cannot be enumerated
+        if (!$user) {
+            return back()->with('status', 'If an account exists with this email, a password reset link has been sent.');
+        }
+
+        $plainToken = Str::random(64);
+
+        DB::table('password_reset_tokens')->updateOrInsert(
+            ['email' => $email],
+            [
+                'token'      => Hash::make($plainToken),
+                'created_at' => now(),
+            ]
+        );
+
+        $resetUrl = route('password.reset', ['token' => $plainToken]) . '?email=' . urlencode($email);
+        $libraryName = $user->library?->library_name ?? 'LMSP — Library Management SaaS';
+
+        try {
+            Mail::to($user->email)->send(new LibraryNotificationMail([
+                'subject'        => "Reset Your Password — {$libraryName}",
+                'library_name'   => $libraryName,
+                'recipient_name' => $user->name ?? 'Admin',
+                'badge_text'     => 'PASSWORD RESET',
+                'badge_color'    => '#2563eb',
+                'intro_message'  => 'We received a request to reset your LMSP account password. Use the link below to set a new password (valid for 60 minutes):',
+                'action_text'    => 'Reset Password Now',
+                'action_url'     => $resetUrl,
+                'details'        => [
+                    'Account Email' => $user->email,
+                    'Reset Link'    => $resetUrl,
+                    'Valid For'     => '60 Minutes',
+                ],
+                'footer_note'    => 'If you did not request a password reset, you can safely ignore this email.',
+            ]));
+        } catch (\Throwable $e) {
+            Log::error('Password reset email failed: ' . $e->getMessage());
+            return back()->withInput()->withErrors([
+                'email' => 'Unable to send reset email right now. Please try again shortly.',
+            ]);
+        }
+
+        return back()->with('status', 'Password reset link has been sent to your email address. Please check your inbox (and Spam folder).');
+    }
+
+    public function showResetPasswordForm(Request $request, string $token)
+    {
+        return view('auth.reset-password', [
+            'token' => $token,
+            'email' => $request->query('email', ''),
+        ]);
+    }
+
+    public function resetPassword(Request $request)
+    {
+        $request->validate([
+            'token'    => ['required', 'string'],
+            'email'    => ['required', 'email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $email = strtolower(trim($request->input('email')));
+        $record = DB::table('password_reset_tokens')->where('email', $email)->first();
+
+        if (!$record || !Hash::check($request->input('token'), $record->token)) {
+            return back()->withInput($request->only('email'))->withErrors([
+                'email' => 'This password reset link is invalid or has already been used.',
+            ]);
+        }
+
+        if (Carbon::parse($record->created_at)->addMinutes(60)->isPast()) {
+            DB::table('password_reset_tokens')->where('email', $email)->delete();
+            return back()->withInput($request->only('email'))->withErrors([
+                'email' => 'This password reset link has expired. Please request a new one.',
+            ]);
+        }
+
+        $user = User::where('email', $email)->first();
+        if (!$user) {
+            return back()->withInput($request->only('email'))->withErrors([
+                'email' => 'Account not found.',
+            ]);
+        }
+
+        $user->update([
+            'password'       => Hash::make($request->input('password')),
+            'remember_token' => Str::random(60),
+        ]);
+
+        DB::table('password_reset_tokens')->where('email', $email)->delete();
+
+        return redirect('/library-login')->with('success', 'Your password has been reset successfully! Please log in with your new password.');
+    }
 }
