@@ -2,15 +2,15 @@
     style="max-width: 1450px; margin-top: 16px;">
     <nav class="navbar navbar-expand-lg glass-card rounded-4 px-3 py-2">
         <div class="container-fluid p-0">
-            <a class="navbar-brand d-flex align-items-center gap-2 m-0" href="{{ url('/') }}">
-                <div class="logo-box rounded-3 text-white d-grid place-items-center"
-                    style="width: 42px; height: 42px; display: grid; place-items: center;">
-                    <i class="fa-solid fa-book-open"></i>
-                </div>
+            <a class="navbar-brand d-flex align-items-center gap-2 m-0 p-0" href="{{ url('/') }}">
+                <img src="{{ asset('image/favicon.png') }}" alt="LMSP"
+                    style="width: 46px; height: 46px; object-fit: contain;">
                 <div>
                     <strong class="font-head fs-5 d-block lh-1 text-dark">LMSP</strong>
-                    <small class="text-secondary fw-semibold" style="font-size: 9px; letter-spacing: 0.1px;">Study
-                        Library SaaS</small>
+                    <small class="text-secondary fw-semibold d-block"
+                        style="font-size: 10px; letter-spacing: 0.1px; margin-top: 2px;">
+                        Library Management Platform
+                    </small>
                 </div>
             </a>
 

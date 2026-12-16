@@ -4,20 +4,68 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="LMSP - Premium Study Library Management SaaS Platform">
-    <title>@yield('title', 'LMSP — Smart Study Library Management SaaS')</title>
+
+    <!-- Dynamic SEO Title -->
+    <title>@yield('title', 'LMSP | Smart Library Management SaaS Platform')</title>
+
+    <!-- SEO Meta Description -->
+    <meta name="description" content="@yield('meta_description', 'LMSP is a Study Library Management SaaS platform designed to simplify and manage modern study library operations.')">
+
+    <!-- SEO Meta Keywords -->
+    <meta name="keywords" content="@yield('meta_keywords', 'LMSP, Study Library SaaS, Study Library Management Software, Library Management SaaS, Study Library Software, Library Management System, Online Library Management, Library Administration Software')">
+
+    <meta name="author" content="LMSP">
+    <meta name="application-name" content="LMSP">
+
+    <!-- Search Engine Indexing -->
+    <meta name="robots" content="@yield('meta_robots', 'index,follow')">
+
+    <!-- Canonical URL -->
+    <link rel="canonical" href="@yield('canonical_url', url()->current())">
+
+    <!-- Theme Color -->
+    <meta name="theme-color" content="#07162e">
+
+    <!-- Open Graph SEO (Facebook, LinkedIn, WhatsApp) -->
+    <meta property="og:type" content="@yield('og_type', 'website')">
+    <meta property="og:site_name" content="LMSP">
+    <meta property="og:title" content="@yield('og_title', trim(View::yieldContent('title', 'LMSP | Smart Study Library Management SaaS')))">
+    <meta property="og:description" content="@yield('meta_description', 'LMSP is a Study Library Management SaaS platform designed to simplify and manage modern study library operations.')">
+    <meta property="og:url" content="@yield('canonical_url', url()->current())">
+
+    @hasSection('meta_image')
+        <meta property="og:image" content="@yield('meta_image')">
+        <meta name="twitter:image" content="@yield('meta_image')">
+    @endif
+
+    <!-- Twitter SEO -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="@yield('og_title', trim(View::yieldContent('title', 'LMSP | Smart Study Library Management SaaS')))">
+    <meta name="twitter:description" content="@yield('meta_description', 'LMSP is a Study Library Management SaaS platform.')">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
         rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <!-- Bootstrap 5.3.3 & FontAwesome 6 -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
 
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
+
+    <!-- Bootstrap 5.3.3 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <!-- Website Favicon -->
+    <link rel="icon" type="image/png" href="{{ asset('image/favicon.png') }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}" type="image/x-icon">
+
+    <!-- Apple Touch Icon -->
+    <link rel="apple-touch-icon" href="{{ asset('image/favicon.png') }}">
+    <!-- Custom Global CSS -->
     <style>
         :root {
             --navy: #07162e;
@@ -25,6 +73,15 @@
             --cyan: #35d5ff;
             --ink: #10213d;
             --glass: rgba(255, 255, 255, .75);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: 100px;
         }
 
         body {
@@ -45,6 +102,7 @@
         .glass-card {
             background: var(--glass);
             backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
             border: 1px solid rgba(255, 255, 255, .9);
         }
 
@@ -73,10 +131,11 @@
             -webkit-text-fill-color: transparent;
         }
 
-        /* Hero gradients & glow */
+        /* Hero Section */
         .hero-section {
             padding-top: 150px;
-            background: radial-gradient(circle at 80% 20%, rgba(40, 178, 255, .35), transparent 25%),
+            background:
+                radial-gradient(circle at 80% 20%, rgba(40, 178, 255, .35), transparent 25%),
                 linear-gradient(125deg, #05152f 0%, #082a53 52%, #0b5db8 100%);
         }
 
@@ -90,6 +149,7 @@
             box-shadow: 0 20px 40px rgba(28, 83, 137, .12) !important;
         }
 
+        /* Scroll Reveal */
         .reveal {
             opacity: 0;
             transform: translateY(24px);
@@ -100,9 +160,40 @@
             opacity: 1;
             transform: none;
         }
+
+        /* Mobile Optimization */
+        @media (max-width: 768px) {
+            .hero-section {
+                padding-top: 120px;
+            }
+        }
+
+        /* Accessibility */
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .01ms !important;
+                transition-duration: .01ms !important;
+            }
+
+            .reveal {
+                opacity: 1;
+                transform: none;
+            }
+        }
     </style>
 
+    <!-- Page Specific Styles -->
     @stack('styles')
+
+    <!-- Additional SEO Meta Tags -->
+    @stack('meta')
+
 </head>
 
 <body class="d-flex flex-column min-vh-100 position-relative">
@@ -110,7 +201,7 @@
     {{-- Global Navbar --}}
     @include('layouts.header')
 
-    {{-- Page Body Content --}}
+    {{-- Page Content --}}
     <main class="flex-grow-1">
         @yield('content')
     </main>
@@ -118,161 +209,189 @@
     {{-- Global Footer --}}
     @include('layouts.footer')
 
-    <!-- Bootstrap JS Bundle -->
+    <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Global Notification System -->
     <script>
         document.addEventListener('DOMContentLoaded', function() {
 
-            @if (session('success'))
-                Swal.fire({
-                    toast: true,
-                    position: 'top-end',
+            // SweetAlert Flash Messages
+            const flashMessages = [{
                     icon: 'success',
                     title: @json(session('success')),
-                    showConfirmButton: false,
-                    timer: 3500,
-                    timerProgressBar: true
-                });
-            @endif
-
-            @if (session('error'))
-                Swal.fire({
-                    toast: true,
-                    position: 'top-end',
+                    timer: 3500
+                },
+                {
                     icon: 'error',
                     title: @json(session('error')),
-                    showConfirmButton: false,
-                    timer: 4000,
-                    timerProgressBar: true
-                });
-            @endif
-
-            @if (session('warning'))
-                Swal.fire({
-                    toast: true,
-                    position: 'top-end',
+                    timer: 4000
+                },
+                {
                     icon: 'warning',
                     title: @json(session('warning')),
-                    showConfirmButton: false,
-                    timer: 4000,
-                    timerProgressBar: true
-                });
-            @endif
-
-            @if (session('info'))
-                Swal.fire({
-                    toast: true,
-                    position: 'top-end',
+                    timer: 4000
+                },
+                {
                     icon: 'info',
                     title: @json(session('info')),
-                    showConfirmButton: false,
-                    timer: 3500,
-                    timerProgressBar: true
-                });
-            @endif
+                    timer: 3500
+                }
+            ];
 
-            @if ($errors->any())
+            flashMessages.forEach(message => {
+                if (message.title) {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: message.icon,
+                        title: message.title,
+                        showConfirmButton: false,
+                        timer: message.timer,
+                        timerProgressBar: true
+                    });
+                }
+            });
+
+            // Laravel Validation Errors
+            const validationErrors = @json($errors->all());
+
+            if (validationErrors.length > 0) {
+
+                const errorList = document.createElement('ul');
+
+                errorList.style.cssText =
+                    'margin:0;padding-left:20px;text-align:left;';
+
+                validationErrors.forEach(error => {
+                    const li = document.createElement('li');
+                    li.textContent = error;
+                    errorList.appendChild(li);
+                });
+
                 Swal.fire({
                     toast: true,
                     position: 'top-end',
                     icon: 'error',
                     title: 'Please check the form.',
-                    html: `
-                        <ul style="margin:0; padding-left:18px; text-align:left;">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    `,
+                    html: errorList,
                     showConfirmButton: false,
                     timer: 6000,
                     timerProgressBar: true
                 });
-            @endif
+            }
+
+            // Scroll Reveal Animation
+            if ('IntersectionObserver' in window) {
+
+                const observer = new IntersectionObserver((entries) => {
+
+                    entries.forEach(entry => {
+
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('show');
+                            observer.unobserve(entry.target);
+                        }
+
+                    });
+
+                }, {
+                    threshold: 0.1
+                });
+
+                document.querySelectorAll('.reveal').forEach(el => {
+                    observer.observe(el);
+                });
+
+            } else {
+                document.querySelectorAll('.reveal').forEach(el => {
+                    el.classList.add('show');
+                });
+            }
 
         });
-
-        // Scroll animation observer
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('show');
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, {
-            threshold: .1
-        });
-        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
     </script>
+
+    <!-- Global Form Double Submit Protection -->
     <script>
-        // 1. Global Double-Submit Protection
         document.addEventListener('submit', function(e) {
-            if (e.defaultPrevented) return; // Agar kisi validation script ne submit roka ho
+
+            if (e.defaultPrevented) return;
 
             const form = e.target;
+
             if (!form || form.tagName !== 'FORM') return;
 
+            // Skip AJAX or special forms when required
+            if (form.hasAttribute('data-no-double-submit')) return;
+
             const method = (form.getAttribute('method') || 'GET').toUpperCase();
+
             if (method === 'GET') return;
 
-            if (form.dataset.locked === 'true') {
+            // Prevent repeated submissions
+            if (form.dataset.submitLocked === 'true') {
                 e.preventDefault();
-                return false;
+                return;
             }
 
-            form.dataset.locked = 'true';
+            form.dataset.submitLocked = 'true';
 
-            const btns = form.querySelectorAll('button[type="submit"], input[type="submit"]');
-            btns.forEach(btn => {
-                btn.disabled = true;
+            form.setAttribute('aria-busy', 'true');
+
+            const buttons = form.querySelectorAll(
+                'button:not([type]), button[type="submit"], input[type="submit"]'
+            );
+
+            buttons.forEach(btn => {
+
                 if (btn.tagName === 'BUTTON') {
-                    btn.dataset.oldText = btn.innerHTML;
-                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Processing...';
+
+                    btn.dataset.oldHtml = btn.innerHTML;
+
+                    btn.innerHTML =
+                        '<i class="fa-solid fa-spinner fa-spin me-1"></i> Processing...';
+
                 }
+
+                btn.disabled = true;
+
             });
 
-            // Slow network fallback: 10 second tak response na aaye to dubara try karne de
-            setTimeout(() => {
-                form.dataset.locked = 'false';
-                btns.forEach(btn => {
+        });
+
+        // Restore forms when browser restores a page from history
+        window.addEventListener('pageshow', function() {
+
+            document.querySelectorAll('form[data-submit-locked="true"]').forEach(form => {
+
+                form.dataset.submitLocked = 'false';
+
+                form.removeAttribute('aria-busy');
+
+                const buttons = form.querySelectorAll(
+                    'button:not([type]), button[type="submit"], input[type="submit"]'
+                );
+
+                buttons.forEach(btn => {
+
                     btn.disabled = false;
-                    if (btn.dataset.oldText) {
-                        btn.innerHTML = btn.dataset.oldText;
+
+                    if (btn.dataset.oldHtml) {
+                        btn.innerHTML = btn.dataset.oldHtml;
+                        delete btn.dataset.oldHtml;
                     }
+
                 });
-            }, 10000);
-        });
 
-        // 2. Disable Right-Click & Inspect / View-Source Shortcuts
-        document.addEventListener('contextmenu', function(e) {
-            e.preventDefault();
-        });
+            });
 
-        document.addEventListener('keydown', function(e) {
-            const key = e.key ? e.key.toUpperCase() : '';
-
-            // F12
-            if (e.key === 'F12' || e.keyCode === 123) {
-                e.preventDefault();
-                return false;
-            }
-
-            // Ctrl+Shift+I / J / C (Windows/Linux) or Cmd+Option+I / J / C (Mac)
-            if ((e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(key)) ||
-                (e.metaKey && e.altKey && ['I', 'J', 'C'].includes(key))) {
-                e.preventDefault();
-                return false;
-            }
-
-            // Ctrl+U or Cmd+U (View Page Source)
-            if ((e.ctrlKey || e.metaKey) && key === 'U') {
-                e.preventDefault();
-                return false;
-            }
         });
     </script>
+
+    <!-- Page Specific Scripts -->
     @stack('scripts')
+
 </body>
 
 </html>
