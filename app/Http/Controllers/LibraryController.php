@@ -225,7 +225,7 @@ class LibraryController extends Controller
             return $this->forceLogoutWithError($request, $message);
         }
 
-        $maxDevices = 2;
+        $maxDevices = 3;
         $currentSessionId = $request->session()->getId();
 
         $otherSessions = \Illuminate\Support\Facades\DB::table('sessions')
