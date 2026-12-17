@@ -150,29 +150,29 @@ class AttendanceController extends Controller
         return redirect()->back()->with('success', "{$student->name} checked out ({$summary['session_duration']}).");
     }
 
-    public function markAbsent(Request $request, $studentId)
-    {
-        $library = $request->user()->library;
-        abort_unless($library, 403, 'Library account not found.');
+    // public function markAbsent(Request $request, $studentId)
+    // {
+    //     $library = $request->user()->library;
+    //     abort_unless($library, 403, 'Library account not found.');
 
-        $student = Student::where('library_id', $library->id)->findOrFail($studentId);
-        $date = $request->input('attendance_date', now()->toDateString());
+    //     $student = Student::where('library_id', $library->id)->findOrFail($studentId);
+    //     $date = $request->input('attendance_date', now()->toDateString());
 
-        StudentAttendance::updateOrCreate(
-            [
-                'library_id'      => $library->id,
-                'student_id'      => $student->id,
-                'attendance_date' => $date,
-            ],
-            [
-                'status'         => 'absent',
-                'check_in_time'  => null,
-                'check_out_time' => null,
-            ]
-        );
+    //     StudentAttendance::updateOrCreate(
+    //         [
+    //             'library_id'      => $library->id,
+    //             'student_id'      => $student->id,
+    //             'attendance_date' => $date,
+    //         ],
+    //         [
+    //             'status'         => 'absent',
+    //             'check_in_time'  => null,
+    //             'check_out_time' => null,
+    //         ]
+    //     );
 
-        return redirect()->back()->with('success', $student->name . ' marked absent.');
-    }
+    //     return redirect()->back()->with('success', $student->name . ' marked absent.');
+    // }
 
     public function markAllPresent(Request $request)
     {

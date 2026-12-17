@@ -99,7 +99,7 @@ Route::middleware(['auth', EnsureKioskUnlocked::class, EnsureActiveSubscription:
     Route::get('/library/attendance', [AttendanceController::class, 'index']);
     Route::post('/library/attendance/check-in/{studentId}', [AttendanceController::class, 'checkIn']);
     Route::post('/library/attendance/check-out/{studentId}', [AttendanceController::class, 'checkOut']);
-    Route::post('/library/attendance/mark-absent/{studentId}', [AttendanceController::class, 'markAbsent']);
+    // Route::post('/library/attendance/mark-absent/{studentId}', [AttendanceController::class, 'markAbsent']);
     Route::post('/library/attendance/mark-all-present', [AttendanceController::class, 'markAllPresent']);
     Route::get('/library/attendance/kiosk', [AttendanceController::class, 'kiosk']);
     Route::get('/library/attendance/kiosk/search', [AttendanceController::class, 'kioskSearch']);

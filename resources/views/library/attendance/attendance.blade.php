@@ -268,7 +268,7 @@
                                                 </form>
                                             @endif
 
-                                            @if (!$att || $att->status !== 'absent')
+                                            {{-- @if (!$att || $att->status !== 'absent')
                                                 <form method="POST"
                                                     action="/library/attendance/mark-absent/{{ $st->id }}">
                                                     @csrf
@@ -279,7 +279,7 @@
                                                         <i class="fa-solid fa-xmark"></i>
                                                     </button>
                                                 </form>
-                                            @endif
+                                            @endif --}}
 
                                         </div>
                                     </td>
