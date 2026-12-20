@@ -2,6 +2,10 @@
 
 @section('title', 'LMSP — Library Dashboard')
 
+@php
+    $isAdvanced = (auth()->user()->library->dashboard_mode ?? 'simple') === 'advanced';
+@endphp
+
 @section('content')
 
     <!-- WELCOME SECTION (Compact) -->
@@ -35,37 +39,39 @@
     </section>
 
     <!-- SUBSCRIPTION DETAILS (Compact) -->
-    @if (isset($subscription) && $subscription)
-        <div class="card border-0 shadow-sm rounded-4 mb-3">
-            <div class="card-body py-2 px-3">
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <div class="d-flex flex-wrap align-items-center gap-3 small">
-                        <strong class="fs-6 text-dark">{{ $subscription->plan->name ?? 'Current Plan' }}</strong>
-                        <span class="text-muted">Start:
-                            <strong>{{ $subscription->start_date->format('d M Y') }}</strong></span>
-                        <span class="text-muted">Expiry:
-                            <strong>{{ $subscription->end_date->format('d M Y') }}</strong></span>
-                        @if (($subscription->plan->slug ?? '') === 'free-trial')
-                            <span class="text-primary">(Free Trial)</span>
-                        @endif
-                    </div>
+    @if ($isAdvanced)
+        @if (isset($subscription) && $subscription)
+            <div class="card border-0 shadow-sm rounded-4 mb-3">
+                <div class="card-body py-2 px-3">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="d-flex flex-wrap align-items-center gap-3 small">
+                            <strong class="fs-6 text-dark">{{ $subscription->plan->name ?? 'Current Plan' }}</strong>
+                            <span class="text-muted">Start:
+                                <strong>{{ $subscription->start_date->format('d M Y') }}</strong></span>
+                            <span class="text-muted">Expiry:
+                                <strong>{{ $subscription->end_date->format('d M Y') }}</strong></span>
+                            @if (($subscription->plan->slug ?? '') === 'free-trial')
+                                <span class="text-primary">(Free Trial)</span>
+                            @endif
+                        </div>
 
-                    <span class="badge bg-success rounded-pill px-3 py-1">
-                        {{ ucfirst($subscription->status) }}
-                    </span>
+                        <span class="badge bg-success rounded-pill px-3 py-1">
+                            {{ ucfirst($subscription->status) }}
+                        </span>
+                    </div>
                 </div>
             </div>
-        </div>
-    @else
-        <div class="alert alert-warning rounded-4 py-2 px-3 mb-3 small">
-            Your subscription is not active. Please choose a plan to continue.
-        </div>
+        @else
+            <div class="alert alert-warning rounded-4 py-2 px-3 mb-3 small">
+                Your subscription is not active. Please choose a plan to continue.
+            </div>
+        @endif
     @endif
 
     <!-- KPIS SECTION -->
     <section class="mb-3">
         <div class="row g-3">
-            <div class="col-6 col-xl">
+            <div class="col-6 col-xl-4">
                 <div class="kpi-card">
                     <div class="kpi-top">
                         <div class="kpi-icon"><i class="fa-solid fa-users"></i></div>
@@ -77,7 +83,7 @@
                 </div>
             </div>
 
-            <div class="col-6 col-xl">
+            <div class="col-6 col-xl-4">
                 <div class="kpi-card">
                     <div class="kpi-top">
                         <div class="kpi-icon green"><i class="fa-solid fa-user-check"></i></div>
@@ -89,47 +95,125 @@
                 </div>
             </div>
 
-            <div class="col-6 col-xl">
+            <div class="col-6 col-xl-4">
                 <div class="kpi-card">
                     <div class="kpi-top">
-                        <div class="kpi-icon purple"><i class="fa-solid fa-chair"></i></div>
-                        <span class="trend up">{{ $stats['seatOccupancyPercent'] }}% hrs</span>
+                        <div class="kpi-icon orange"><i class="fa-solid fa-wallet"></i></div>
+                        <span class="trend down">Pending</span>
                     </div>
-                    <div class="kpi-label">Seat Utilization</div>
-                    <div class="kpi-value">
-                        {{ $stats['occupiedSeats'] + $stats['partialSeats'] }}/{{ $stats['totalSeats'] }}</div>
-                    <div class="kpi-meta">{{ $stats['availableSeats'] }} empty &bull; {{ $stats['partialSeats'] }} partial
+                    <div class="kpi-label">Pending Fees</div>
+                    <div class="kpi-value">₹{{ number_format($stats['totalPendingDues'], 0) }}</div>
+                    <div class="kpi-meta">Total outstanding</div>
+                </div>
+            </div>
+        </div>
+
+        @if ($isAdvanced)
+            <div class="row g-3 mt-0">
+                <div class="col-6 col-xl-4">
+                    <div class="kpi-card">
+                        <div class="kpi-top">
+                            <div class="kpi-icon purple"><i class="fa-solid fa-chair"></i></div>
+                            <span class="trend up">{{ $stats['seatOccupancyPercent'] }}% hrs</span>
+                        </div>
+                        <div class="kpi-label">Seat Utilization</div>
+                        <div class="kpi-value">
+                            {{ $stats['occupiedSeats'] + $stats['partialSeats'] }}/{{ $stats['totalSeats'] }}</div>
+                        <div class="kpi-meta">{{ $stats['availableSeats'] }} empty &bull; {{ $stats['partialSeats'] }} partial
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-xl-4">
+                    <div class="kpi-card">
+                        <div class="kpi-top">
+                            <div class="kpi-icon orange"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+                            <span class="trend up">{{ now()->format('M Y') }}</span>
+                        </div>
+                        <div class="kpi-label">This Month Revenue</div>
+                        <div class="kpi-value">₹{{ number_format($stats['thisMonthRevenue'], 0) }}</div>
+                        <div class="kpi-meta">₹{{ number_format($stats['totalPendingDues'], 0) }} total pending</div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-xl-4">
+                    <div class="kpi-card">
+                        <div class="kpi-top">
+                            <div class="kpi-icon pink"><i class="fa-solid fa-clock"></i></div>
+                            <span
+                                class="trend {{ $stats['expiringSoonCount'] > 0 ? 'down' : 'up' }}">{{ $stats['expiringSoonCount'] }}</span>
+                        </div>
+                        <div class="kpi-label">Expiring Soon</div>
+                        <div class="kpi-value">{{ $stats['expiringSoonCount'] }}</div>
+                        <div class="kpi-meta">Next 7 days (30d cycle)</div>
+                    </div>
+                </div>
+            </div>
+        @endif
+    </section>
+
+    <section class="mb-3">
+        <div class="row g-3">
+            <div class="col-xl-8">
+                <div class="panel h-100">
+                    <div class="panel-head">
+                        <div>
+                            <div class="panel-title">Upcoming Dues</div>
+                            <div class="panel-sub">Students with fees due in the next 7 days</div>
+                        </div>
+                        <a href="/library/fees" class="panel-action">Fees & Payments</a>
+                    </div>
+
+                    <div class="px-3 pb-3">
+                        @forelse ($upcomingDues as $due)
+                            <div class="d-flex justify-content-between align-items-center gap-3 py-2 border-bottom">
+                                <div class="min-w-0">
+                                    <div class="fw-semibold text-truncate">{{ $due->name }}</div>
+                                    <div class="small text-muted">Due {{ $due->computed_next_due->format('d M Y') }}</div>
+                                </div>
+                                <span class="fw-semibold text-nowrap">₹{{ number_format((float) $due->payable_fee, 0) }}</span>
+                            </div>
+                        @empty
+                            <div class="small text-muted py-2">No dues are expected in the next 7 days.</div>
+                        @endforelse
                     </div>
                 </div>
             </div>
 
-            <div class="col-6 col-xl">
-                <div class="kpi-card">
-                    <div class="kpi-top">
-                        <div class="kpi-icon orange"><i class="fa-solid fa-indian-rupee-sign"></i></div>
-                        <span class="trend up">{{ now()->format('M Y') }}</span>
+            <div class="col-xl-4">
+                <div class="panel h-100">
+                    <div class="panel-head">
+                        <div>
+                            <div class="panel-title">Quick Actions</div>
+                            <div class="panel-sub">Common library operations</div>
+                        </div>
                     </div>
-                    <div class="kpi-label">This Month Revenue</div>
-                    <div class="kpi-value">₹{{ number_format($stats['thisMonthRevenue'], 0) }}</div>
-                    <div class="kpi-meta">₹{{ number_format($stats['totalPendingDues'], 0) }} total pending</div>
-                </div>
-            </div>
 
-            <div class="col-6 col-xl">
-                <div class="kpi-card">
-                    <div class="kpi-top">
-                        <div class="kpi-icon pink"><i class="fa-solid fa-clock"></i></div>
-                        <span
-                            class="trend {{ $stats['expiringSoonCount'] > 0 ? 'down' : 'up' }}">{{ $stats['expiringSoonCount'] }}</span>
+                    <div class="quick-grid">
+                        <a href="/library/students/add" class="quick">
+                            <div class="quick-icon"><i class="fa-solid fa-user-plus"></i></div>
+                            <div class="quick-title">New Student</div>
+                            <div class="quick-sub">Create a student profile</div>
+                        </a>
+
+                        <a href="/library/fees" class="quick">
+                            <div class="quick-icon"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+                            <div class="quick-title">Collect Fee</div>
+                            <div class="quick-sub">Record a payment</div>
+                        </a>
+
+                        <a href="/library/attendance/kiosk" class="quick">
+                            <div class="quick-icon"><i class="fa-solid fa-tablet-screen-button"></i></div>
+                            <div class="quick-title">Open Kiosk</div>
+                            <div class="quick-sub">Open attendance kiosk</div>
+                        </a>
                     </div>
-                    <div class="kpi-label">Expiring Soon</div>
-                    <div class="kpi-value">{{ $stats['expiringSoonCount'] }}</div>
-                    <div class="kpi-meta">Next 7 days (30d cycle)</div>
                 </div>
             </div>
         </div>
     </section>
 
+    @if ($isAdvanced)
     <!-- SHIFT-WISE OVERVIEW STRIP -->
     @if ($shiftSummary->isNotEmpty())
         <section class="mb-3">
@@ -419,10 +503,10 @@
         </div>
     </section>
 
-    <!-- PERFORMANCE + QUICK ACTIONS + UPGRADE -->
+    <!-- PERFORMANCE + UPGRADE -->
     <section class="mb-3">
         <div class="row g-3">
-            <div class="col-lg-4">
+            <div class="col-lg-6">
                 <div class="panel h-100">
                     <div class="panel-head">
                         <div>
@@ -485,44 +569,7 @@
                 </div>
             </div>
 
-            <div class="col-lg-4">
-                <div class="panel h-100">
-                    <div class="panel-head">
-                        <div>
-                            <div class="panel-title">Quick Actions</div>
-                            <div class="panel-sub">Common library operations</div>
-                        </div>
-                    </div>
-
-                    <div class="quick-grid">
-                        <a href="/library/students/add" class="quick">
-                            <div class="quick-icon"><i class="fa-solid fa-user-plus"></i></div>
-                            <div class="quick-title">Add Student</div>
-                            <div class="quick-sub">Create new student profile</div>
-                        </a>
-
-                        <a href="/library/attendance" class="quick">
-                            <div class="quick-icon"><i class="fa-solid fa-user-check"></i></div>
-                            <div class="quick-title">Mark Attendance</div>
-                            <div class="quick-sub">Register & Kiosk mode</div>
-                        </a>
-
-                        <a href="/library/seats" class="quick">
-                            <div class="quick-icon"><i class="fa-solid fa-chair"></i></div>
-                            <div class="quick-title">Assign Seat</div>
-                            <div class="quick-sub">Manage seat allocation</div>
-                        </a>
-
-                        <a href="/library/fees" class="quick">
-                            <div class="quick-icon"><i class="fa-solid fa-indian-rupee-sign"></i></div>
-                            <div class="quick-title">Collect Fee</div>
-                            <div class="quick-sub">Record a payment</div>
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-4">
+            <div class="col-lg-6">
                 <div class="upgrade h-100">
                     <span class="upgrade-badge"><i class="fa-solid fa-crown me-1"></i> GROW WITH LMSP</span>
                     <h3>Run your study library like a modern business.</h3>
@@ -537,5 +584,7 @@
             </div>
         </div>
     </section>
+
+    @endif
 
 @endsection

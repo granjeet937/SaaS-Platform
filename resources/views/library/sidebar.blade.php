@@ -103,23 +103,25 @@
                 <span class="flex-grow-1">Dashboard</span>
             </a>
 
-            <div class="nav-title">Library Setup</div>
-            <a href="/library/shifts" class="side-link {{ request()->is('library/shifts*') ? 'active' : '' }}">
-                <i class="fa-solid fa-clock flex-shrink-0"></i>
-                <span class="flex-grow-1">Shifts & Timings</span>
-                @if ($navShiftCount === 0)
-                    <span class="nav-badge bg-warning text-dark flex-shrink-0">Setup</span>
-                @else
-                    <span class="nav-badge flex-shrink-0">{{ $navShiftCount }}</span>
-                @endif
-            </a>
-            <a href="/library/seats" class="side-link {{ request()->is('library/seats*') ? 'active' : '' }}">
-                <i class="fa-solid fa-chair flex-shrink-0"></i>
-                <span class="flex-grow-1">Seats</span>
-                @if ($navSeatCount > 0)
-                    <span class="nav-badge flex-shrink-0">{{ $navSeatCount }}</span>
-                @endif
-            </a>
+            @if ($isAdvanced)
+                <div class="nav-title">Library Setup</div>
+                <a href="/library/shifts" class="side-link {{ request()->is('library/shifts*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-clock flex-shrink-0"></i>
+                    <span class="flex-grow-1">Shifts & Timings</span>
+                    @if ($navShiftCount === 0)
+                        <span class="nav-badge bg-warning text-dark flex-shrink-0">Setup</span>
+                    @else
+                        <span class="nav-badge flex-shrink-0">{{ $navShiftCount }}</span>
+                    @endif
+                </a>
+                <a href="/library/seats" class="side-link {{ request()->is('library/seats*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-chair flex-shrink-0"></i>
+                    <span class="flex-grow-1">Seats</span>
+                    @if ($navSeatCount > 0)
+                        <span class="nav-badge flex-shrink-0">{{ $navSeatCount }}</span>
+                    @endif
+                </a>
+            @endif
 
             <div class="nav-title">Library Management</div>
             <a href="/library/students" class="side-link {{ request()->is('library/students*') ? 'active' : '' }}">
@@ -148,29 +150,31 @@
                 <span class="flex-grow-1">Fees & Payments</span>
             </a>
 
-            <div class="nav-title">Reports</div>
-            <a href="/library/reports?tab=students"
-                class="side-link {{ request()->is('library/reports*') && $currentTab === 'students' ? 'active' : '' }}">
-                <i class="fa-solid fa-file-lines flex-shrink-0"></i>
-                <span class="flex-grow-1">Student Report</span>
-            </a>
-            <a href="/library/reports?tab=payments"
-                class="side-link {{ request()->is('library/reports*') && $currentTab === 'payments' ? 'active' : '' }}">
-                <i class="fa-solid fa-chart-line flex-shrink-0"></i>
-                <span class="flex-grow-1">Payment Report</span>
-            </a>
+            @if ($isAdvanced)
+                <div class="nav-title">Reports</div>
+                <a href="/library/reports?tab=students"
+                    class="side-link {{ request()->is('library/reports*') && $currentTab === 'students' ? 'active' : '' }}">
+                    <i class="fa-solid fa-file-lines flex-shrink-0"></i>
+                    <span class="flex-grow-1">Student Report</span>
+                </a>
+                <a href="/library/reports?tab=payments"
+                    class="side-link {{ request()->is('library/reports*') && $currentTab === 'payments' ? 'active' : '' }}">
+                    <i class="fa-solid fa-chart-line flex-shrink-0"></i>
+                    <span class="flex-grow-1">Payment Report</span>
+                </a>
 
-            <div class="nav-title">System</div>
-            <a href="{{ route('library.support') }}"
-                class="side-link {{ request()->routeIs('library.support*') ? 'active' : '' }}">
-                <i class="fa-solid fa-circle-question flex-shrink-0"></i>
-                <span class="flex-grow-1">Help & Support</span>
-            </a>
-            <a href="{{ route('library.subscription') }}"
-                class="side-link {{ request()->routeIs('library.subscription*') ? 'active' : '' }}">
-                <i class="fa-solid fa-crown flex-shrink-0"></i>
-                <span class="flex-grow-1">Subscription & Plan</span>
-            </a>
+                <div class="nav-title">System</div>
+                <a href="{{ route('library.support') }}"
+                    class="side-link {{ request()->routeIs('library.support*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-circle-question flex-shrink-0"></i>
+                    <span class="flex-grow-1">Help & Support</span>
+                </a>
+                <a href="{{ route('library.subscription') }}"
+                    class="side-link {{ request()->routeIs('library.subscription*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-crown flex-shrink-0"></i>
+                    <span class="flex-grow-1">Subscription & Plan</span>
+                </a>
+            @endif
             <a href="#" class="side-link"
                 onclick="event.preventDefault(); document.getElementById('sidebar-logout-form').submit();">
                 <i class="fa-solid fa-right-from-bracket flex-shrink-0"></i>

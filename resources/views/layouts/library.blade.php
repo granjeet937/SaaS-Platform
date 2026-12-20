@@ -1047,6 +1047,10 @@
 </head>
 
 <body>
+    @php
+        $isAdvanced = (auth()->user()->library->dashboard_mode ?? 'simple') === 'advanced';
+    @endphp
+
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
     <!-- Sidebar Include -->
@@ -1085,6 +1089,18 @@
                                 <span class="notification-dot"></span>
                                 <i class="fa-regular fa-bell"></i>
                             </button>
+                            <form action="{{ route('library.toggle.mode') }}" method="POST" class="m-0">
+                                @csrf
+                                <input type="hidden" name="mode" value="{{ $isAdvanced ? 'simple' : 'advanced' }}">
+                                <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill text-nowrap"
+                                    aria-label="Switch to {{ $isAdvanced ? 'Simple' : 'Advanced' }} Mode"
+                                    title="Switch to {{ $isAdvanced ? 'Simple' : 'Advanced' }} Mode">
+                                    <i
+                                        class="fa-solid {{ $isAdvanced ? 'fa-wand-magic-sparkles' : 'fa-sliders' }} me-1"></i>
+                                    <span class="d-none d-lg-inline">{{ $isAdvanced ? 'Simple' : 'Advanced' }}
+                                        Mode</span>
+                                </button>
+                            </form>
                             <div class="profile">
                                 <div class="profile-avatar">
                                     @php
@@ -1139,12 +1155,14 @@
         const overlay = document.getElementById('sidebarOverlay');
 
         function openSidebar() {
+            if (!sidebar || !overlay) return;
             sidebar.classList.add('open');
             overlay.classList.add('show');
             document.body.style.overflow = 'hidden';
         }
 
         function closeSidebar() {
+            if (!sidebar || !overlay) return;
             sidebar.classList.remove('open');
             overlay.classList.remove('show');
             document.body.style.overflow = '';
@@ -1153,18 +1171,34 @@
         menuToggle?.addEventListener('click', openSidebar);
         overlay?.addEventListener('click', closeSidebar);
 
-        // Coming Soon SweetAlert for Topbar Icons
-        document.querySelectorAll('.coming-soon-btn').forEach(btn => {
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && sidebar?.classList.contains('open')) {
+                closeSidebar();
+            }
+        });
+
+        document.querySelectorAll('.coming-soon-btn, .upgrade-plan-btn').forEach(btn => {
             btn.addEventListener('click', function() {
                 const feature = this.getAttribute('data-feature') || 'This feature';
+
                 Swal.fire({
                     icon: 'info',
-                    title: 'Coming Soon!',
-                    text: `${feature} will be available in an upcoming LMSP update.`,
-                    confirmButtonText: 'Got it',
+                    title: 'Upgrade Your Plan',
+                    html: `
+                    <p class="mb-2"><strong>${feature}</strong> is available on the LMSP Pro plan.</p>
+                    <p class="text-muted small mb-0">Upgrade now to unlock this feature along with advanced tools and priority updates.</p>
+                `,
+                    showCancelButton: true,
+                    confirmButtonText: 'Upgrade Plan',
+                    cancelButtonText: 'Maybe Later',
                     confirmButtonColor: '#0f7cff',
+                    cancelButtonColor: '#6c757d',
                     customClass: {
                         popup: 'rounded-4'
+                    }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        window.location.href = '/library/subscription';
                     }
                 });
             });

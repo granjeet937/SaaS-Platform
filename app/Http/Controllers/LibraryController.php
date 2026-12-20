@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Library;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -263,6 +264,21 @@ class LibraryController extends Controller
         return redirect('/library-login')
             ->with('success', 'You have been logged out successfully.');
     }
+
+    public function toggleDashboardMode(Request $request): RedirectResponse
+    {
+        $library = $request->user()?->library;
+        abort_unless($library, 403);
+
+        $mode = $request->input('mode') === 'advanced' ? 'advanced' : 'simple';
+        $library->update(['dashboard_mode' => $mode]);
+
+        return back()->with(
+            'success',
+            $mode === 'advanced' ? 'Advanced mode enabled.' : 'Simple mode enabled.'
+        );
+    }
+
     public function dashboard()
     {
         $user = Auth::user();
@@ -305,6 +321,7 @@ class LibraryController extends Controller
         $recentStudents = collect();
         $recentActivities = collect();
         $weeklyAttendance = collect();
+        $upcomingDues = collect();
 
         if ($library) {
             $today = now()->startOfDay();
@@ -358,6 +375,14 @@ class LibraryController extends Controller
                     $expiringSoonCount++;
                 }
             }
+
+            $upcomingDues = $allStudents
+                ->filter(fn($student) => $student->status === 'active'
+                    && $student->computed_next_due
+                    && $student->computed_next_due->between($today, $sevenDaysLater))
+                ->sortBy('computed_next_due')
+                ->take(5)
+                ->values();
 
             $stats['totalPendingDues'] = round($totalPendingDues, 2);
             $stats['expiringSoonCount'] = $expiringSoonCount;
@@ -523,7 +548,8 @@ class LibraryController extends Controller
             'shiftSummary',
             'recentStudents',
             'recentActivities',
-            'weeklyAttendance'
+            'weeklyAttendance',
+            'upcomingDues'
         ));
     }
     public function showForgotPasswordForm()

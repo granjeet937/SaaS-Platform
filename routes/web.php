@@ -66,6 +66,7 @@ Route::middleware('auth')->prefix('rgsmadmin')->group(function () {
 });
 Route::middleware(['auth', EnsureKioskUnlocked::class, EnsureActiveSubscription::class])->group(function () {
     Route::get('/library-dashboard', [LibraryController::class, 'dashboard']);
+    Route::post('/library/toggle-mode', [LibraryController::class, 'toggleDashboardMode'])->name('library.toggle.mode');
 
     // Library Shifts Management
     Route::get('/library/shifts', [LibraryShiftController::class, 'index'])->name('shifts.index');

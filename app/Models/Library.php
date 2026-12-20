@@ -21,6 +21,7 @@ class Library extends Model
         'total_seats',
         'facilities',
         'status',
+        'dashboard_mode',
     ];
 
     protected $casts = [
