@@ -507,7 +507,11 @@
                                             $seat->seat_number .
                                             ($seat->section ? ' (' . $seat->section . ')' : '') .
                                             ($isCurrent ? ' [Current]' : '') .
-                                            ($usedHrs > 0 ? " — {$usedHrs}/24h used" : ' — Empty');
+                                            ($usedHrs > 0
+                                                ? ((float) $operatingHours > 0
+                                                    ? " — {$usedHrs}/{$operatingHours}h used"
+                                                    : " — {$usedHrs}h used")
+                                                : ' — Empty');
                                     @endphp
                                     <option value="{{ $seat->id }}" data-base-label="{{ $baseLabel }}"
                                         data-used-hours="{{ $usedHrs }}"

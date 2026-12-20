@@ -114,7 +114,11 @@
                                         $baseLabel =
                                             $seat->seat_number .
                                             ($seat->section ? ' - ' . $seat->section : '') .
-                                            ($usedHours > 0 ? " ({$usedHours}/24h used)" : ' (Empty)');
+                                            ($usedHours > 0
+                                                ? ((float) $operatingHours > 0
+                                                    ? " ({$usedHours}/{$operatingHours}h used)"
+                                                    : " ({$usedHours}h used)")
+                                                : ' (Empty)');
                                     @endphp
                                     <option value="{{ $seat->id }}" data-base-label="{{ $baseLabel }}"
                                         data-used-hours="{{ $usedHours }}"

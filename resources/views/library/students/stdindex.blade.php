@@ -478,7 +478,10 @@
                                 <select name="shift_id" id="approveShiftSelect" class="form-select" required>
                                     <option value="" data-fee="">-- Choose Shift --</option>
                                     @foreach ($shifts as $sh)
-                                        <option value="{{ $sh->id }}" data-fee="{{ $sh->monthly_fee }}">
+                                        <option value="{{ $sh->id }}" data-fee="{{ $sh->monthly_fee }}"
+                                            data-duration="{{ $sh->duration_hours }}"
+                                            data-start="{{ $sh->start_time ? substr($sh->start_time, 0, 5) : '' }}"
+                                            data-end="{{ $sh->end_time ? substr($sh->end_time, 0, 5) : '' }}">
                                             {{ $sh->shift_name }} (₹{{ (int) $sh->monthly_fee }})
                                         </option>
                                     @endforeach
@@ -494,9 +497,32 @@
                                             $usedHrs = $seat->activeStudents->sum(
                                                 fn($s) => $s->shift->duration_hours ?? 0,
                                             );
+                                            $bookedSlots = $seat->activeStudents
+                                                ->map(
+                                                    fn($student) => [
+                                                        'id' => $student->shift_id,
+                                                        'start' => $student->shift?->start_time
+                                                            ? substr($student->shift->start_time, 0, 5)
+                                                            : null,
+                                                        'end' => $student->shift?->end_time
+                                                            ? substr($student->shift->end_time, 0, 5)
+                                                            : null,
+                                                    ],
+                                                )
+                                                ->values();
+                                            $baseLabel =
+                                                $seat->seat_number .
+                                                ($seat->section ? ' (' . $seat->section . ')' : '') .
+                                                ($usedHrs > 0
+                                                    ? ((float) $operatingHours > 0
+                                                        ? " - {$usedHrs}/{$operatingHours}h used"
+                                                        : " - {$usedHrs}h used")
+                                                    : ' - Empty');
                                         @endphp
-                                        <option value="{{ $seat->id }}">
-                                            {{ $seat->seat_number }}{{ $seat->section ? ' (' . $seat->section . ')' : '' }}{{ $usedHrs > 0 ? " - {$usedHrs}/24h used" : '' }}
+                                        <option value="{{ $seat->id }}" data-base-label="{{ $baseLabel }}"
+                                            data-used-hours="{{ $usedHrs }}"
+                                            data-booked-slots='@json($bookedSlots)'>
+                                            {{ $baseLabel }}
                                         </option>
                                     @endforeach
                                 </select>
@@ -604,6 +630,56 @@
                 const discountEl = document.getElementById('approveDiscount');
                 const previewEl = document.getElementById('approvePayablePreview');
                 const shiftEl = document.getElementById('approveShiftSelect');
+                const seatEl = approveModal.querySelector('select[name="seat_id"]');
+
+                function toMinutes(time) {
+                    if (!time) return null;
+                    const [hour, minute] = time.split(':').map(Number);
+                    return hour * 60 + minute;
+                }
+
+                function slotsOverlap(startA, endA, startB, endB) {
+                    const aStart = toMinutes(startA);
+                    const aEnd = toMinutes(endA);
+                    const bStart = toMinutes(startB);
+                    const bEnd = toMinutes(endB);
+                    if (aStart === null || aEnd === null || bStart === null || bEnd === null) return false;
+
+                    const segments = (start, end) => end > start ?
+                        [[start, end]] : [
+                            [start, 1440],
+                            [0, end]
+                        ];
+
+                    return segments(aStart, aEnd).some(([a1, a2]) =>
+                        segments(bStart, bEnd).some(([b1, b2]) => a1 < b2 && a2 > b1)
+                    );
+                }
+
+                function filterSeatsForShift() {
+                    if (!shiftEl || !seatEl) return;
+
+                    const shift = shiftEl.options[shiftEl.selectedIndex];
+                    const shiftId = shift?.value ? Number(shift.value) : null;
+                    const shiftStart = shift?.dataset?.start || null;
+                    const shiftEnd = shift?.dataset?.end || null;
+
+                    Array.from(seatEl.options).forEach(seatOption => {
+                        if (!seatOption.value) return;
+
+                        const baseLabel = seatOption.dataset.baseLabel;
+                        const bookedSlots = JSON.parse(seatOption.dataset.bookedSlots || '[]');
+                        const booked = bookedSlots.some(slot =>
+                            Number(slot.id) === shiftId ||
+                            slotsOverlap(shiftStart, shiftEnd, slot.start, slot.end)
+                        );
+
+                        seatOption.disabled = Boolean(shiftId && booked);
+                        seatOption.textContent = seatOption.disabled ?
+                            `${baseLabel} — Booked in this shift` : baseLabel;
+                        if (seatOption.disabled && seatOption.selected) seatEl.value = '';
+                    });
+                }
 
                 function updatePayable() {
                     const total = parseFloat(totalEl.value) || 0;
@@ -624,6 +700,7 @@
                     document.getElementById('modalStudentSubtitle').textContent = `${name} (${mobile})`;
                     document.getElementById('approveAdmissionDate').value = date;
                     if (shiftEl) shiftEl.value = '';
+                    filterSeatsForShift();
                     totalEl.value = '';
                     discountEl.value = '0';
                     document.getElementById('approveInitialPayment').value = '0';
@@ -637,6 +714,7 @@
                             totalEl.value = fee;
                             updatePayable();
                         }
+                        filterSeatsForShift();
                     });
                 }
 

@@ -178,7 +178,6 @@
 
         {{-- Visual 24-Hour Timeline Bar (Handles Midnight-Crossing Slots Properly) --}}
         @php
-            $timedShifts = $shifts->where('status', true)->filter(fn($s) => $s->start_time && $s->end_time);
             $colors = ['#0d6efd', '#198754', '#6f42c1', '#fd7e14', '#0dcaf0', '#d63384'];
         @endphp
         @if ($timedShifts->isNotEmpty())
@@ -186,10 +185,13 @@
                 <div class="card-body py-3 px-3">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="small fw-bold text-uppercase text-muted">
-                            <i class="fa-regular fa-clock me-1 text-primary"></i> 24-Hour Slot Coverage
+                            <i class="fa-regular fa-clock me-1 text-primary"></i> Shift Slot Coverage
                         </span>
                         <span class="badge bg-light text-dark border fw-normal">
-                            {{ $timedShifts->sum('duration_hours') }}h Total Scheduled
+                            {{ $coverageHours }}h Unique Coverage
+                            @if ($coverageRange)
+                                ({{ $coverageRange }})
+                            @endif
                         </span>
                     </div>
 
@@ -202,52 +204,43 @@
                         <span class="position-absolute end-0">12 AM</span>
                     </div>
 
-                    <div class="timeline-track">
-                        @foreach ($timedShifts->values() as $idx => $ts)
-                            @php
-                                $startMin =
-                                    \Carbon\Carbon::parse($ts->start_time)->hour * 60 +
-                                    \Carbon\Carbon::parse($ts->start_time)->minute;
-                                $durationMin = $ts->duration_hours * 60;
-                                $bgColor = $colors[$idx % count($colors)];
-                                $timeLabel =
-                                    \Carbon\Carbon::parse($ts->start_time)->format('h:i A') .
-                                    ' - ' .
-                                    \Carbon\Carbon::parse($ts->end_time)->format('h:i A');
-                                $segments = [];
+                    @foreach ($timelineTracks as $trackIndex => $track)
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <small class="text-muted text-nowrap" style="width: 38px; font-size: 0.65rem;">
+                                Row {{ $trackIndex + 1 }}
+                            </small>
+                            <div class="timeline-track flex-grow-1">
+                                @foreach ($track as $item)
+                                    @php
+                                        $ts = $item['shift'];
+                                        $idx = $timedShifts->search(fn($candidate) => $candidate->id === $ts->id);
+                                        $bgColor = $colors[$idx % count($colors)];
+                                        $timeLabel =
+                                            \Carbon\Carbon::parse($ts->start_time)->format('h:i A') .
+                                            ' - ' .
+                                            \Carbon\Carbon::parse($ts->end_time)->format('h:i A');
+                                    @endphp
 
-                                if ($startMin + $durationMin <= 1440) {
-                                    $segments[] = [
-                                        'left' => ($startMin / 1440) * 100,
-                                        'width' => ($durationMin / 1440) * 100,
-                                        'label' => $ts->shift_name,
-                                    ];
-                                } else {
-                                    $firstPartMin = 1440 - $startMin;
-                                    $secondPartMin = $durationMin - $firstPartMin;
-
-                                    $segments[] = [
-                                        'left' => ($startMin / 1440) * 100,
-                                        'width' => ($firstPartMin / 1440) * 100,
-                                        'label' => $firstPartMin >= 180 ? $ts->shift_name : $ts->duration_hours . 'h',
-                                    ];
-                                    $segments[] = [
-                                        'left' => 0,
-                                        'width' => ($secondPartMin / 1440) * 100,
-                                        'label' => $ts->shift_name . ' (cont.)',
-                                    ];
-                                }
-                            @endphp
-
-                            @foreach ($segments as $seg)
-                                <div class="timeline-block"
-                                    style="left: {{ $seg['left'] }}%; width: {{ $seg['width'] }}%; background: {{ $bgColor }};"
-                                    title="{{ $ts->shift_name }} ({{ $timeLabel }})">
-                                    <span class="text-truncate px-1">{{ $seg['label'] }}</span>
-                                </div>
-                            @endforeach
-                        @endforeach
-                    </div>
+                                    @foreach ($item['segments'] as $segmentIndex => $segment)
+                                        @php
+                                            $segmentMinutes = $segment[1] - $segment[0];
+                                            $segmentLabel =
+                                                $segmentIndex > 0
+                                                    ? $ts->shift_name . ' (cont.)'
+                                                    : ($segmentMinutes >= 180
+                                                        ? $ts->shift_name
+                                                        : $ts->duration_hours . 'h');
+                                        @endphp
+                                        <div class="timeline-block"
+                                            style="left: {{ ($segment[0] / 1440) * 100 }}%; width: {{ ($segmentMinutes / 1440) * 100 }}%; background: {{ $bgColor }};"
+                                            title="{{ $ts->shift_name }} ({{ $timeLabel }})">
+                                            <span class="text-truncate px-1">{{ $segmentLabel }}</span>
+                                        </div>
+                                    @endforeach
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
 
                     <div class="d-flex flex-wrap gap-2 mt-2">
                         @foreach ($timedShifts->values() as $idx => $ts)

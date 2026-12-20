@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Library;
 use App\Models\LibraryShift;
 use App\Models\Student;
+use App\Support\ShiftCoverage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -61,9 +62,20 @@ class LibraryShiftController extends Controller
             ->orderBy('duration_hours', 'asc')
             ->get();
 
+        $timedShifts = $shifts->where('status', true)->filter(fn($shift) => $shift->start_time && $shift->end_time)->values();
+        $coverageHours = ShiftCoverage::formatHours(ShiftCoverage::coveredMinutes($timedShifts));
+        $coverageRange = ShiftCoverage::rangeLabel($timedShifts);
+        $timelineTracks = ShiftCoverage::timelineTracks($timedShifts);
         $activePreset = $this->detectActivePreset($shifts);
 
-        return view('library.shifts.shifts', compact('shifts', 'activePreset'));
+        return view('library.shifts.shifts', compact(
+            'shifts',
+            'activePreset',
+            'timedShifts',
+            'coverageHours',
+            'coverageRange',
+            'timelineTracks',
+        ));
     }
 
     private function generateShiftCode(Library $library): string

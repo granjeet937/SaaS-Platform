@@ -6,6 +6,7 @@ use App\Models\LibraryShift;
 use App\Models\Seat;
 use App\Models\Student;
 use App\Models\StudentPayment;
+use App\Support\ShiftCoverage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -139,6 +140,7 @@ class StudentController extends Controller
             ->orderBy('start_time')
             ->orderBy('duration_hours')
             ->get();
+        $operatingHours = ShiftCoverage::formatHours(ShiftCoverage::coveredMinutes($shifts));
 
         $availableSeats = Seat::where('library_id', $library->id)
             ->where('status', 'available')
@@ -146,7 +148,7 @@ class StudentController extends Controller
             ->orderBy('seat_number')
             ->get();
 
-        return view('library.students.stdindex', compact('students', 'shifts', 'availableSeats'));
+        return view('library.students.stdindex', compact('students', 'shifts', 'availableSeats', 'operatingHours'));
     }
 
     public function create(Request $request)
@@ -159,6 +161,7 @@ class StudentController extends Controller
             ->orderBy('start_time')
             ->orderBy('duration_hours')
             ->get();
+        $operatingHours = ShiftCoverage::formatHours(ShiftCoverage::coveredMinutes($shifts));
 
         $seats = Seat::where('library_id', $library->id)
             ->where('status', 'available')
@@ -166,7 +169,7 @@ class StudentController extends Controller
             ->orderBy('seat_number')
             ->get();
 
-        return view('library.students.stdcreate', compact('shifts', 'seats'));
+        return view('library.students.stdcreate', compact('shifts', 'seats', 'operatingHours'));
     }
 
     public function store(Request $request)
@@ -377,6 +380,7 @@ class StudentController extends Controller
         $remainingBalance = max(0, round($totalDue - $totalPaid, 2));
         $nextDueDate = $admissionDate->copy()->addDays($totalMonths * 30);
         $shifts = LibraryShift::where('library_id', $library->id)->where('status', true)->orderBy('start_time')->orderBy('duration_hours')->get();
+        $operatingHours = ShiftCoverage::formatHours(ShiftCoverage::coveredMinutes($shifts));
         $allSeats = Seat::where('library_id', $library->id)->where('status', '!=', 'maintenance')->with('activeStudents')->orderBy('seat_number')->get();
 
         return view('library.students.stdshow', compact(
@@ -388,7 +392,8 @@ class StudentController extends Controller
             'remainingBalance',
             'nextDueDate',
             'allSeats',
-            'shifts'
+            'shifts',
+            'operatingHours'
         ));
     }
 
