@@ -285,6 +285,10 @@
             display: none;
         }
 
+        .mobile-nav {
+            display: none;
+        }
+
         .search {
             max-width: 420px;
             flex: 1;
@@ -1027,7 +1031,7 @@
             }
 
             .content {
-                padding: 10px 14px 28px;
+                padding: 10px 14px calc(96px + env(safe-area-inset-bottom));
             }
 
             .menu-toggle {
@@ -1040,6 +1044,85 @@
                 background: #fff;
                 color: #163a5d;
                 border-radius: 12px;
+            }
+
+            .mobile-nav {
+                position: fixed;
+                inset: auto 0 0;
+                display: grid;
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                gap: 2px;
+                padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+                border-top: 1px solid rgba(220, 232, 247, .9);
+                border-radius: 20px 20px 0 0;
+                background: rgba(255, 255, 255, .97);
+                box-shadow: 0 -12px 35px rgba(18, 54, 91, .12);
+                backdrop-filter: blur(18px);
+                -webkit-backdrop-filter: blur(18px);
+                z-index: 1030;
+            }
+
+            .mobile-nav-link {
+                appearance: none;
+                border: 0;
+                background: transparent;
+                min-width: 0;
+                min-height: 58px;
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 3px;
+                padding: 4px 2px;
+                border: 1px solid transparent;
+                border-radius: 15px;
+                color: #74849a;
+                font-size: 9px;
+                font-weight: 700;
+                line-height: 1.15;
+                text-align: center;
+                white-space: nowrap;
+                cursor: pointer;
+                transition: color .2s ease, background .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+            }
+
+            .mobile-nav-link:hover,
+            .mobile-nav-link:focus-visible {
+                color: #0f70e8;
+                background: #f3f8ff;
+            }
+
+            .mobile-nav-link:focus-visible {
+                outline: 3px solid rgba(15, 124, 255, .25);
+                outline-offset: -2px;
+            }
+
+            .mobile-nav-icon {
+                width: 31px;
+                height: 31px;
+                display: grid;
+                place-items: center;
+                color: #74849a;
+                font-size: 17px;
+                border-radius: 11px;
+                transition: color .2s ease, background .2s ease, box-shadow .2s ease, transform .2s ease;
+            }
+
+            .mobile-nav-link.active {
+                color: #0d6fe8;
+                background: linear-gradient(145deg, #f1f8ff, #ffffff);
+                border-color: rgba(15, 124, 255, .16);
+                box-shadow: 0 7px 18px rgba(15, 82, 150, .12), inset 0 1px 0 rgba(255, 255, 255, .95);
+                transform: translateY(-4px);
+                font-weight: 800;
+            }
+
+            .mobile-nav-link.active .mobile-nav-icon {
+                color: #fff;
+                background: linear-gradient(145deg, #0879f9, #39b6ff);
+                box-shadow: 0 6px 14px rgba(15, 124, 255, .3), inset 0 1px 0 rgba(255, 255, 255, .3);
+                transform: translateY(-1px);
             }
         }
     </style>
@@ -1062,7 +1145,8 @@
             <div class="topbar-inner">
                 <div class="container-fluid p-0">
                     <div class="d-flex align-items-center gap-2">
-                        <button class="menu-toggle" id="menuToggle" aria-label="Open navigation">
+                        <button class="menu-toggle" id="menuToggle" aria-label="Open navigation"
+                            aria-controls="sidebar" aria-expanded="false">
                             <i class="fa-solid fa-bars"></i>
                         </button>
 
@@ -1129,6 +1213,55 @@
             </div>
         </header>
 
+        <nav class="mobile-nav" aria-label="Quick navigation">
+            @if ($isAdvanced)
+                <a href="{{ route('shifts.index') }}"
+                    class="mobile-nav-link {{ request()->is('library/shifts*') ? 'active' : '' }}"
+                    @if (request()->is('library/shifts*')) aria-current="page" @endif>
+                    <span class="mobile-nav-icon"><i class="fa-solid fa-clock"></i></span>
+                    <span>Shifts</span>
+                </a>
+                <a href="/library/seats"
+                    class="mobile-nav-link {{ request()->is('library/seats*') ? 'active' : '' }}"
+                    @if (request()->is('library/seats*')) aria-current="page" @endif>
+                    <span class="mobile-nav-icon"><i class="fa-solid fa-chair"></i></span>
+                    <span>Seats</span>
+                </a>
+            @else
+                <a href="/library-dashboard"
+                    class="mobile-nav-link {{ request()->is('library-dashboard') ? 'active' : '' }}"
+                    @if (request()->is('library-dashboard')) aria-current="page" @endif>
+                    <span class="mobile-nav-icon"><i class="fa-solid fa-chart-pie"></i></span>
+                    <span>Dashboard</span>
+                </a>
+            @endif
+            <a href="/library/students"
+                class="mobile-nav-link {{ request()->is('library/students*') ? 'active' : '' }}"
+                @if (request()->is('library/students*')) aria-current="page" @endif>
+                <span class="mobile-nav-icon"><i class="fa-solid fa-users"></i></span>
+                <span>Students</span>
+            </a>
+            <a href="/library/attendance"
+                class="mobile-nav-link {{ request()->is('library/attendance*') ? 'active' : '' }}"
+                @if (request()->is('library/attendance*')) aria-current="page" @endif>
+                <span class="mobile-nav-icon"><i class="fa-solid fa-calendar-check"></i></span>
+                <span>Attendance</span>
+            </a>
+            <a href="/library/fees"
+                class="mobile-nav-link {{ request()->is('library/fees*') || request()->is('library/payments*') ? 'active' : '' }}"
+                @if (request()->is('library/fees*') || request()->is('library/payments*')) aria-current="page" @endif>
+                <span class="mobile-nav-icon"><i class="fa-solid fa-wallet"></i></span>
+                <span>Fees</span>
+            </a>
+            @if (!$isAdvanced)
+                <button type="button" class="mobile-nav-link" id="mobileMenuToggle"
+                    aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false">
+                    <span class="mobile-nav-icon"><i class="fa-solid fa-ellipsis"></i></span>
+                    <span>More</span>
+                </button>
+            @endif
+        </nav>
+
         <!-- Main Content Area -->
         <main class="content">
             @yield('content')
@@ -1159,6 +1292,8 @@
             sidebar.classList.add('open');
             overlay.classList.add('show');
             document.body.style.overflow = 'hidden';
+            menuToggle?.setAttribute('aria-expanded', 'true');
+            mobileMenuToggle?.setAttribute('aria-expanded', 'true');
         }
 
         function closeSidebar() {
@@ -1166,9 +1301,14 @@
             sidebar.classList.remove('open');
             overlay.classList.remove('show');
             document.body.style.overflow = '';
+            menuToggle?.setAttribute('aria-expanded', 'false');
+            mobileMenuToggle?.setAttribute('aria-expanded', 'false');
         }
 
+        const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+
         menuToggle?.addEventListener('click', openSidebar);
+        mobileMenuToggle?.addEventListener('click', openSidebar);
         overlay?.addEventListener('click', closeSidebar);
 
         document.addEventListener('keydown', (e) => {
