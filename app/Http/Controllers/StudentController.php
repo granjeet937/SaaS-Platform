@@ -341,11 +341,13 @@ class StudentController extends Controller
         $student = Student::where('library_id', $request->user()->library_id)
             ->findOrFail($id);
 
-        if (!$student->photo || !file_exists(base_path($student->photo))) {
+        $path = !empty($student->photo) ? base_path($student->photo) : null;
+
+        if (!$path || !is_file($path)) {
             abort(404);
         }
 
-        return response()->file(base_path($student->photo));
+        return response()->file($path);
     }
 
     public function show(Request $request, $id)
