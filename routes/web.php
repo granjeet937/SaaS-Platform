@@ -13,7 +13,10 @@ use App\Http\Controllers\LibraryShiftController;
 use App\Http\Controllers\LibrarySupportController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Middleware\EnsureActiveSubscription;
-
+use Illuminate\Support\Facades\Schedule;
+Schedule::command('attendance:mark-yesterday-absent')
+    ->timezone('Asia/Kolkata')
+    ->dailyAt('00:03');
 Route::get('/', function () {
     $plans = Plan::where('status', 1)->orderBy('price', 'asc')->get();
     return view('index', compact('plans'));

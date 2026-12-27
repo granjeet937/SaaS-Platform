@@ -298,20 +298,19 @@
                 </div>
             @endforelse
         </div>
-
         {{-- DESKTOP TABLE VIEW --}}
         <div class="card border-0 shadow-sm rounded-4 overflow-hidden d-none d-md-block">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light small text-uppercase text-muted">
                         <tr>
-                            <th class="ps-3">Student</th>
+                            <th class="ps-3">Actions</th>
+                            <th>Student</th>
                             <th>Mobile</th>
                             <th>Shift</th>
                             <th>Seat</th>
                             <th>Payable Fee</th>
-                            <th>Status</th>
-                            <th class="text-end pe-3">Actions</th>
+                            <th class="pe-3">Status</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -338,7 +337,26 @@
                             @endphp
                             <tr class="student-item" data-status="{{ $student->status }}"
                                 data-search="{{ $searchBlob }}">
-                                <td class="ps-3">
+                                <td class="ps-3 text-nowrap">
+                                    <div class="d-inline-flex gap-1">
+                                        @if ($student->status === 'pending')
+                                            <button type="button" class="btn btn-warning btn-sm fw-semibold text-dark"
+                                                data-bs-toggle="modal" data-bs-target="#approveStudentModal"
+                                                data-id="{{ $student->id }}" data-name="{{ $student->name }}"
+                                                data-mobile="{{ $student->mobile }}"
+                                                data-date="{{ $student->admission_date?->format('Y-m-d') ?? date('Y-m-d') }}">
+                                                <i class="fa-solid fa-check-circle me-1"></i> Approve & Assign
+                                            </button>
+                                        @endif
+
+                                        <a href="/library/students/view/{{ $student->id }}"
+                                            class="btn btn-sm btn-outline-primary">
+                                            <i class="fa-solid fa-eye me-1"></i> View
+                                        </a>
+                                    </div>
+                                </td>
+
+                                <td>
                                     <div class="d-flex align-items-center gap-2">
                                         <div class="rounded-circle bg-primary-subtle text-primary fw-bold d-flex align-items-center justify-content-center flex-shrink-0"
                                             style="width: 36px; height: 36px; font-size: 0.82rem;">
@@ -390,7 +408,7 @@
                                     @endif
                                 </td>
 
-                                <td>
+                                <td class="pe-3">
                                     @if ($student->status === 'pending')
                                         <span
                                             class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2">
@@ -407,25 +425,6 @@
                                             {{ ucfirst($student->status) }}
                                         </span>
                                     @endif
-                                </td>
-
-                                <td class="text-end pe-3">
-                                    <div class="d-inline-flex gap-1">
-                                        @if ($student->status === 'pending')
-                                            <button type="button" class="btn btn-warning btn-sm fw-semibold text-dark"
-                                                data-bs-toggle="modal" data-bs-target="#approveStudentModal"
-                                                data-id="{{ $student->id }}" data-name="{{ $student->name }}"
-                                                data-mobile="{{ $student->mobile }}"
-                                                data-date="{{ $student->admission_date?->format('Y-m-d') ?? date('Y-m-d') }}">
-                                                <i class="fa-solid fa-check-circle me-1"></i> Approve & Assign
-                                            </button>
-                                        @endif
-
-                                        <a href="/library/students/view/{{ $student->id }}"
-                                            class="btn btn-sm btn-outline-primary">
-                                            <i class="fa-solid fa-eye me-1"></i> View
-                                        </a>
-                                    </div>
                                 </td>
                             </tr>
                         @empty
@@ -645,11 +644,12 @@
                     const bEnd = toMinutes(endB);
                     if (aStart === null || aEnd === null || bStart === null || bEnd === null) return false;
 
-                    const segments = (start, end) => end > start ?
-                        [[start, end]] : [
-                            [start, 1440],
-                            [0, end]
-                        ];
+                    const segments = (start, end) => end > start ? [
+                        [start, end]
+                    ] : [
+                        [start, 1440],
+                        [0, end]
+                    ];
 
                     return segments(aStart, aEnd).some(([a1, a2]) =>
                         segments(bStart, bEnd).some(([b1, b2]) => a1 < b2 && a2 > b1)

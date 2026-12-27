@@ -453,7 +453,7 @@ class AttendanceController extends Controller
         return $mins > 0 ? "{$hText} {$mins} mins" : $hText;
     }
 
-    private function recordCheckOutSession($library, Student $student, string $date, string $nowTime): array
+    public function recordCheckOutSession($library, Student $student, string $date, string $nowTime): array
     {
         $attendance = StudentAttendance::where('library_id', $library->id)
             ->where('student_id', $student->id)
@@ -534,14 +534,15 @@ class AttendanceController extends Controller
             $formattedOut = Carbon::parse($nowTime)->format('h:i A');
 
             try {
+                $libraryCc = !empty($library->email) ? [$library->email] : [];
                 Mail::to($student->email)->send(new LibraryNotificationMail([
-                    'subject'        => "Checked Out ({$sessionDurationText} studied) — {$library->library_name}",
-                    'library_name'   => $library->library_name,
-                    'recipient_name' => $student->name,
-                    'badge_text'     => 'CHECK-OUT SUMMARY',
-                    'badge_color'    => '#0284c7',
-                    'intro_message'  => "You have checked out from {$library->library_name}. Here is your study duration summary for today:",
-                    'details'        => [
+                    'subject'            => "Checked Out ({$sessionDurationText} studied) — {$library->library_name}",
+                    'library_name'       => $library->library_name,
+                    'recipient_name'     => $student->name,
+                    'badge_text'         => 'CHECK-OUT SUMMARY',
+                    'badge_color'        => '#0284c7',
+                    'intro_message'      => "You have checked out from {$library->library_name}. Here is your study duration summary for today:",
+                    'details'            => [
                         'Student Name'          => $student->name,
                         'Student ID'            => $student->student_code ?? 'N/A',
                         'Seat Number'           => $student->seat?->seat_number ?? 'Assigned',
@@ -551,7 +552,9 @@ class AttendanceController extends Controller
                         'Total Time Today'      => $todayTotalText,
                         'Today Visit Log'       => $historyLines,
                     ],
-                    'footer_note'    => 'If you stepped out for a break, simply check in again when you return.',
+                    'footer_note'        => 'If you stepped out for a break, simply check in again when you return.',
+                    'cc'                 => $libraryCc,
+                    'include_default_cc' => false,
                 ]));
             } catch (\Throwable $e) {
                 Log::warning("Check-out mail failed for student ID {$student->id}: " . $e->getMessage());
@@ -564,7 +567,7 @@ class AttendanceController extends Controller
         ];
     }
 
-    private function sendFeeDueReminderIfNeeded($library, Student $student): void
+    public function sendFeeDueReminderIfNeeded($library, Student $student): void
     {
         if (empty($student->email)) {
             return;
@@ -596,8 +599,8 @@ class AttendanceController extends Controller
         $cycleStart = $dueDate->copy()->subDays(30);
         $daysLeft = (int) $today->diffInDays($dueDate, false);
 
-        // Send only when due date is <= 2 days away (or due today / overdue), max once per day
-        if ($daysLeft > 2) {
+        // Send only when due date is <= 3 days away (or due today / overdue), max once per day
+        if ($daysLeft > 3) {
             return;
         }
 
@@ -618,6 +621,7 @@ class AttendanceController extends Controller
         $balanceDue = max(0, $totalFee - $paidAmount);
 
         $statusLabel = match (true) {
+            $daysLeft === 3 => '3 Days Remaining',
             $daysLeft === 2 => '2 Days Remaining',
             $daysLeft === 1 => '1 Day Remaining (Due Tomorrow)',
             $daysLeft === 0 => 'Due Today',
@@ -639,20 +643,26 @@ class AttendanceController extends Controller
             ? "Your 30-day fee cycle ends on {$dueDate->format('d M Y')} ({$statusLabel}). You have paid ₹" . number_format($paidAmount, 0) . " in this cycle, and ₹" . number_format($balanceDue, 0) . " is still pending."
             : "Your 30-day fee cycle ends on {$dueDate->format('d M Y')} ({$statusLabel}). Please renew your next cycle fee of ₹" . number_format($totalFee, 0) . " on time to retain your seat.";
 
-        try {
-            Mail::to($student->email)->send(new LibraryNotificationMail([
-                'subject'        => "Fee Reminder: ₹" . number_format($balanceDue > 0 ? $balanceDue : $totalFee, 0) . " Due ({$statusLabel}) — {$library->library_name}",
-                'library_name'   => $library->library_name,
-                'recipient_name' => $student->name,
-                'badge_text'     => 'FEE CYCLE REMINDER',
-                'badge_color'    => $daysLeft <= 0 ? '#dc2626' : '#f59e0b',
-                'intro_message'  => $introMsg,
-                'details'        => $details,
-                'footer_note'    => "Thank you for studying at {$library->library_name}. Please ignore if already cleared.",
-            ]));
-        } catch (\Throwable $e) {
-            Cache::forget($cacheKey);
-            Log::warning("Fee reminder mail failed for student ID {$student->id}: " . $e->getMessage());
-        }
+        $email = $student->email;
+        $studentId = $student->id;
+        $payload = [
+            'subject'        => "Fee Reminder: ₹" . number_format($balanceDue > 0 ? $balanceDue : $totalFee, 0) . " Due ({$statusLabel}) — {$library->library_name}",
+            'library_name'   => $library->library_name,
+            'recipient_name' => $student->name,
+            'badge_text'     => 'FEE CYCLE REMINDER',
+            'badge_color'    => $daysLeft <= 0 ? '#dc2626' : '#f59e0b',
+            'intro_message'  => $introMsg,
+            'details'        => $details,
+            'footer_note'    => "Thank you for studying at {$library->library_name}. Please ignore if already cleared.",
+        ];
+
+        dispatch(function () use ($email, $payload, $cacheKey, $studentId) {
+            try {
+                Mail::to($email)->send(new LibraryNotificationMail($payload));
+            } catch (\Throwable $e) {
+                Cache::forget($cacheKey);
+                Log::warning("Fee reminder mail failed for student ID {$studentId}: " . $e->getMessage());
+            }
+        })->afterResponse();
     }
 }

@@ -189,7 +189,7 @@
             <div class="powered-by">
                 <span>Powered by</span>
                 <strong>Aqvion Technologies</strong>
-                <span class="version">v1.0.0</span>
+                <span class="version">v1.2.5</span>
             </div>
         </div>
     </div>

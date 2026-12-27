@@ -60,7 +60,7 @@
             <div class="d-flex gap-3 fs-6">
                 <a href="javascript:void(0)" class="text-white-50" aria-label="Facebook"><i
                         class="fa-brands fa-facebook"></i></a>
-                <a href="javascript:void(0)" class="text-white-50" aria-label="Instagram"><i
+                <a href="https://www.instagram.com/aqviontech?utm_source=ig_web_button_share_sheet&hvrq=ZDNlZDc0MzIxNw==" class="text-white-50" aria-label="Instagram"><i
                         class="fa-brands fa-instagram"></i></a>
                 <a href="javascript:void(0)" class="text-white-50" aria-label="LinkedIn"><i
                         class="fa-brands fa-linkedin"></i></a>

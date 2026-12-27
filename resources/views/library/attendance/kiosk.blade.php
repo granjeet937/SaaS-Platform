@@ -3,7 +3,8 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Self Attendance Kiosk — {{ $library->library_name ?? 'LMSP' }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -24,6 +25,7 @@
             color: #fff;
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
             overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .kiosk-shell {
@@ -32,15 +34,15 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            gap: 14px;
-            padding: 12px;
+            gap: 12px;
+            padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
         }
 
         .top-glass-bar {
-            background: rgba(255, 255, 255, 0.07);
+            background: rgba(255, 255, 255, 0.08);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.14);
             border-radius: 16px;
             max-width: 640px;
             width: 100%;
@@ -72,14 +74,20 @@
             }
         }
 
+        .kiosk-main {
+            width: 100%;
+            margin: auto 0;
+        }
+
         .kiosk-card {
             background: #ffffff;
             color: #0f172a;
-            border-radius: 24px;
+            border-radius: 22px;
             box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
-            max-width: 480px;
+            max-width: 490px;
             width: 100%;
             margin: 0 auto;
+            padding: 24px;
             position: relative;
             overflow: hidden;
         }
@@ -98,8 +106,8 @@
             background: #eff6ff;
             color: #2563eb;
             border: 1px solid #bfdbfe;
-            font-size: 0.72rem;
-            letter-spacing: 0.08em;
+            font-size: 0.7rem;
+            letter-spacing: 0.07em;
             font-weight: 700;
         }
 
@@ -110,17 +118,18 @@
         }
 
         .digit-display {
-            font-size: 1.75rem;
+            font-size: 1.7rem;
             letter-spacing: 0.35rem;
             font-weight: 800;
             text-align: center;
             background: #f8fafc;
             border: 2px solid #cbd5e1;
             border-radius: 14px;
-            height: 58px;
+            height: 56px;
             color: #0f172a;
             transition: all 0.2s ease;
             min-width: 0;
+            width: 100%;
         }
 
         .digit-display:focus {
@@ -136,8 +145,8 @@
         }
 
         .btn-clear-input {
-            height: 58px;
-            padding: 0 16px;
+            height: 56px;
+            padding: 0 15px;
             border-radius: 14px;
             font-weight: 700;
             font-size: 0.85rem;
@@ -160,19 +169,21 @@
         }
 
         #resultsContainer {
-            max-height: 45vh;
+            max-height: 46vh;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
+            padding-right: 2px;
         }
 
         .student-match-btn {
             border: 2px solid #e2e8f0;
-            border-radius: 16px;
+            border-radius: 14px;
             transition: all 0.18s ease;
             text-align: left;
             background: #ffffff;
             box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
             white-space: normal;
+            padding: 12px;
         }
 
         .student-match-btn:hover,
@@ -182,6 +193,13 @@
             box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12);
         }
 
+        .student-match-layout {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
         .student-avatar {
             width: 44px;
             height: 44px;
@@ -189,56 +207,114 @@
             background: var(--primary-grad);
             color: #fff;
             font-weight: 700;
-            font-size: 1rem;
+            font-size: 0.98rem;
             display: flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
         }
 
+        .action-pill-in,
+        .action-pill-out {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.74rem;
+            padding: 6px 12px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
         .action-pill-in {
             background: #dcfce7;
             color: #15803d;
             border: 1px solid #86efac;
-            font-weight: 700;
-            font-size: 0.76rem;
-            padding: 6px 11px;
-            border-radius: 999px;
-            white-space: nowrap;
         }
 
         .action-pill-out {
             background: #dbeafe;
             color: #1d4ed8;
             border: 1px solid #93c5fd;
-            font-weight: 700;
-            font-size: 0.76rem;
-            padding: 6px 11px;
-            border-radius: 999px;
-            white-space: nowrap;
         }
 
-        @media (max-width: 420px) {
-            .kiosk-shell {
-                padding: 10px;
-                gap: 10px;
+        /* Mobile Phones */
+        @media (max-width: 575.98px) {
+            .kiosk-card {
+                padding: 18px 14px;
+                border-radius: 18px;
             }
 
-            .kiosk-card {
-                padding: 18px 16px !important;
-                border-radius: 20px;
+            .kiosk-card h4 {
+                font-size: 1.2rem;
             }
 
             .digit-display {
-                font-size: 1.5rem;
-                letter-spacing: 0.25rem;
-                height: 52px;
+                font-size: 1.45rem;
+                letter-spacing: 0.22rem;
+                height: 50px;
+            }
+
+            .digit-display::placeholder {
+                letter-spacing: 0.22rem;
             }
 
             .btn-clear-input {
-                height: 52px;
+                height: 50px;
                 padding: 0 12px;
                 font-size: 0.8rem;
+            }
+
+            #resultsContainer {
+                max-height: 42vh;
+            }
+        }
+
+        /* Small Mobile: stack Check-In/Out pill cleanly below details */
+        @media (max-width: 440px) {
+            .student-match-layout {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+            }
+
+            .action-pill-in,
+            .action-pill-out {
+                width: 100%;
+                padding: 7px 12px;
+                font-size: 0.8rem;
+            }
+        }
+
+        /* Extra Small Phones (<=360px): icon-only Clear button */
+        @media (max-width: 360px) {
+            .clear-text {
+                display: none;
+            }
+
+            .btn-clear-input {
+                width: 50px;
+                padding: 0;
+            }
+
+            .kiosk-title-text {
+                font-size: 0.92rem !important;
+            }
+        }
+
+        /* Landscape short screens (e.g. rotated phones) */
+        @media (max-height: 540px) and (orientation: landscape) {
+            .kiosk-main {
+                margin: 0;
+            }
+
+            .kiosk-card {
+                padding: 14px 18px;
+                max-width: 560px;
+            }
+
+            #resultsContainer {
+                max-height: 36vh;
             }
         }
 
@@ -265,17 +341,19 @@
         .idle-hint {
             position: absolute;
             left: 50%;
-            bottom: 30px;
+            bottom: max(24px, env(safe-area-inset-bottom));
             transform: translateX(-50%);
-            background: rgba(0, 0, 0, 0.6);
+            background: rgba(0, 0, 0, 0.65);
             color: #fff;
             padding: 10px 22px;
             border-radius: 999px;
             font-weight: 600;
+            font-size: 0.9rem;
             white-space: nowrap;
         }
     </style>
 </head>
+@include('partials.form-submit-protection')
 
 <body>
     <div class="kiosk-shell">
@@ -284,8 +362,10 @@
             <div class="d-flex align-items-center gap-2 min-w-0">
                 <span class="live-dot"></span>
                 <div class="min-w-0">
-                    <div class="fw-bold fs-6 lh-sm text-truncate">{{ $library->library_name ?? 'Study Library' }}</div>
-                    <div class="text-white-50 text-truncate" style="font-size: 0.75rem;" id="liveClock">
+                    <div class="fw-bold fs-6 lh-sm text-truncate kiosk-title-text">
+                        {{ $library->library_name ?? 'Study Library' }}
+                    </div>
+                    <div class="text-white-50 text-truncate" style="font-size: 0.72rem;" id="liveClock">
                         {{ now()->format('d M Y • h:i:s A') }}
                     </div>
                 </div>
@@ -297,8 +377,8 @@
         </div>
 
         {{-- Center Self-Check-In Card --}}
-        <div class="my-auto w-100">
-            <div class="kiosk-card p-4">
+        <div class="kiosk-main">
+            <div class="kiosk-card">
                 <div class="text-center mb-3">
                     <span class="badge kiosk-badge rounded-pill px-3 py-1 mb-2">
                         <i class="fa-solid fa-fingerprint me-1"></i> SELF ATTENDANCE KIOSK
@@ -307,7 +387,7 @@
                     <p class="text-muted small mb-0">Tap below and enter the first 4 digits of your mobile number</p>
                 </div>
 
-                {{-- Persistent Alert Banner (Dismissed on OK click, new 4-digit search or idle screen) --}}
+                {{-- Persistent Alert Banner --}}
                 <div id="punchAlert" class="alert d-none text-center py-3 px-3 rounded-4 mb-3 shadow-sm" role="alert">
                 </div>
 
@@ -316,7 +396,8 @@
                     <input type="tel" id="mobileDigitsInput" class="form-control digit-display" maxlength="10"
                         inputmode="numeric" pattern="[0-9]*" placeholder="••••" autocomplete="off" autofocus>
                     <button type="button" id="btnClear" class="btn btn-clear-input" title="Clear input">
-                        <i class="fa-solid fa-xmark"></i> Clear
+                        <i class="fa-solid fa-xmark"></i>
+                        <span class="clear-text">Clear</span>
                     </button>
                 </div>
 
@@ -325,7 +406,7 @@
             </div>
         </div>
 
-        <div class="text-center text-white-50 small pb-1">
+        <div class="text-center text-white-50 small pb-1" style="font-size: 0.75rem;">
             <i class="fa-solid fa-shield-halved me-1"></i> Protected Kiosk Mode • LMSP
         </div>
     </div>
@@ -338,7 +419,7 @@
         <div class="idle-hint">Touch to mark attendance</div>
     </div>
 
-    {{-- Admin Unlock Modal (Anti-Autofill & Secure) --}}
+    {{-- Admin Unlock Modal --}}
     <div class="modal fade" id="unlockModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-sm">
             <div class="modal-content text-dark border-0 shadow-lg rounded-4">
@@ -442,7 +523,6 @@
                     clearKioskAlert(true);
                 });
 
-                // Message dikhne ke baad 15 second dobara ginti shuru
                 resetIdleTimer();
             }
 
@@ -468,7 +548,6 @@
                     fetch(`/library/attendance/kiosk/search?q=${encodeURIComponent(digits)}`)
                         .then(res => res.json())
                         .then(data => {
-                            // Input badal gaya ya saaf ho gaya to purana result mat dikhao
                             if (inputEl.value !== digits) return;
                             renderStudents(data.students || []);
                         })
@@ -513,21 +592,21 @@
                         st.shift_name;
 
                     const timeNote = isInside && st.check_in_time ?
-                        `<div class="text-primary fw-semibold" style="font-size:0.73rem;"><i class="fa-regular fa-clock me-1"></i>In at ${st.check_in_time}</div>` :
+                        `<div class="text-primary fw-semibold" style="font-size:0.72rem;"><i class="fa-regular fa-clock me-1"></i>In at ${st.check_in_time}</div>` :
                         (st.check_out_time ?
-                            `<div class="text-muted" style="font-size:0.73rem;">Last out: ${st.check_out_time}</div>` :
+                            `<div class="text-muted" style="font-size:0.72rem;">Last out: ${st.check_out_time}</div>` :
                             '');
 
                     return `
-                        <button type="button" class="btn student-match-btn w-100 p-2 p-sm-3 mb-2"
+                        <button type="button" class="btn student-match-btn w-100 mb-2"
                                 onclick="punchStudent(${st.id})">
-                            <div class="d-flex align-items-center justify-content-between gap-2">
+                            <div class="student-match-layout">
                                 <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0 flex-grow-1">
                                     ${avatarHtml}
                                     <div class="min-w-0 flex-grow-1">
-                                        <div class="fw-bold text-dark lh-sm text-truncate" style="font-size:0.98rem;">${st.name}</div>
-                                        <div class="text-muted" style="font-size:0.78rem;">${st.masked_mobile} &bull; Seat: <strong class="text-dark">${st.seat}</strong></div>
-                                        <div class="text-info-emphasis fw-semibold text-truncate" style="font-size:0.73rem;"><i class="fa-solid fa-clock me-1"></i>${shiftLine}</div>
+                                        <div class="fw-bold text-dark lh-sm text-truncate" style="font-size:0.95rem;">${st.name}</div>
+                                        <div class="text-muted" style="font-size:0.76rem;">${st.masked_mobile} &bull; Seat: <strong class="text-dark">${st.seat}</strong></div>
+                                        <div class="text-info-emphasis fw-semibold text-truncate" style="font-size:0.72rem;"><i class="fa-solid fa-clock me-1"></i>${shiftLine}</div>
                                         ${timeNote}
                                     </div>
                                 </div>
@@ -544,7 +623,6 @@
                 if (isPunching) return;
                 isPunching = true;
 
-                // Dismiss mobile keyboard smoothly on punch
                 inputEl.blur();
 
                 resultsEl.innerHTML =
@@ -593,12 +671,11 @@
             });
 
             // 3. Idle Video Screen
-            const IDLE_TIME = 15000; // 15 second
+            const IDLE_TIME = 15000;
             const idleScreen = document.getElementById('idleScreen');
             const idleVideo = document.getElementById('idleVideo');
             let idleTimer = null;
 
-            // Screen ke hisab se video: chhoti ya khadi (portrait) screen par mobile wala
             const mobileScreen = window.matchMedia('(max-width: 768px), (orientation: portrait)');
 
             function setIdleVideo() {
@@ -610,7 +687,6 @@
 
             setIdleVideo();
 
-            // Phone ghumane ya window ka size badalne par video badal jaye
             mobileScreen.addEventListener('change', () => {
                 setIdleVideo();
                 if (idleScreen.classList.contains('active')) {
@@ -624,19 +700,17 @@
             }
 
             function showIdleScreen() {
-                // Punch chal raha ho ya admin modal khula ho to video mat chalao
                 if (isPunching || unlockModalEl.classList.contains('show')) {
                     resetIdleTimer();
                     return;
                 }
 
-                // Pichhle student ka data saaf karo
                 clearTimeout(searchTimer);
                 inputEl.value = '';
                 resultsEl.innerHTML = '';
                 punchAlert.classList.add('d-none');
                 punchAlert.innerHTML = '';
-                inputEl.blur(); // mobile keyboard band
+                inputEl.blur();
 
                 idleScreen.classList.add('active');
                 idleVideo.muted = true;
@@ -651,10 +725,8 @@
                 inputEl.focus();
             }
 
-            // 'click' use kiya hai taaki touch neeche wale button par na lage
             idleScreen.addEventListener('click', hideIdleScreen);
 
-            // Koi bhi activity hone par 15 second dobara shuru
             ['pointerdown', 'touchstart', 'keydown', 'input', 'scroll'].forEach(evt => {
                 document.addEventListener(evt, resetIdleTimer, {
                     capture: true,
@@ -662,7 +734,6 @@
                 });
             });
 
-            // Keyboard ki koi key dabane par bhi video hat jaye
             document.addEventListener('keydown', e => {
                 if (idleScreen.classList.contains('active')) {
                     e.preventDefault();

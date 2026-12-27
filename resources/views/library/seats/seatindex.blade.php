@@ -2,9 +2,20 @@
 
 @section('content')
     <style>
+        .filter-scroll {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            white-space: nowrap;
+        }
+
+        .filter-scroll::-webkit-scrollbar {
+            display: none;
+        }
+
         .seat-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
             gap: 10px;
         }
 
@@ -18,6 +29,7 @@
             transition: all 0.12s ease;
             user-select: none;
             position: relative;
+            min-width: 0;
         }
 
         .seat-box:hover {
@@ -53,9 +65,9 @@
 
         .seat-check-badge {
             position: absolute;
-            top: 5px;
-            right: 6px;
-            font-size: 0.75rem;
+            top: 4px;
+            right: 5px;
+            font-size: 0.72rem;
             color: #0d6efd;
             display: none;
         }
@@ -66,18 +78,18 @@
 
         .seat-number {
             font-weight: 700;
-            font-size: 0.92rem;
+            font-size: 0.9rem;
             color: #1e293b;
         }
 
         .seat-section-tag {
-            font-size: 0.68rem;
+            font-size: 0.66rem;
             padding: 1px 6px;
             border-radius: 4px;
             background: rgba(15, 23, 42, 0.07);
             color: #334155;
             display: inline-block;
-            margin-top: 3px;
+            margin-top: 2px;
             max-width: 100%;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -85,7 +97,7 @@
         }
 
         .seat-shift-pill {
-            font-size: 0.64rem;
+            font-size: 0.62rem;
             background: #e0f2fe;
             color: #0369a1;
             border-radius: 4px;
@@ -103,93 +115,181 @@
         }
 
         .legend-dot {
-            width: 10px;
-            height: 10px;
+            width: 9px;
+            height: 9px;
             border-radius: 50%;
             display: inline-block;
             margin-right: 4px;
         }
+
+        @media (min-width: 992px) {
+            .border-end-lg {
+                border-right: 1px solid #e2e8f0;
+                padding-right: 1.25rem;
+            }
+        }
+
+        /* Mobile Auto-Collapse Action Panel */
+        @media (max-width: 767.98px) {
+            #stickyActionWrapper {
+                position: sticky;
+                top: 0;
+                z-index: 1020;
+                transition: transform 0.28s ease, opacity 0.22s ease, max-height 0.3s ease, margin 0.28s ease;
+                max-height: 520px;
+                opacity: 1;
+                overflow: hidden;
+            }
+
+            #stickyActionWrapper.panel-hidden {
+                transform: translateY(-100%);
+                opacity: 0;
+                max-height: 0;
+                margin-bottom: 0 !important;
+                pointer-events: none;
+            }
+        }
+
+        /* Floating Bottom Pill on Mobile when seats are selected */
+        #mobileSelectionBar {
+            position: fixed;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1040;
+            width: calc(100% - 24px);
+            max-width: 420px;
+            display: none;
+        }
+
+        @media (min-width: 768px) {
+            #mobileSelectionBar {
+                display: none !important;
+            }
+        }
+
+        /* Mobile: Exactly 2 compact seat cards per row */
+        @media (max-width: 575.98px) {
+            .seat-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 6px !important;
+            }
+
+            .seat-box {
+                padding: 6px 5px !important;
+                border-radius: 8px !important;
+                min-width: 0;
+            }
+
+            .seat-number {
+                font-size: 0.78rem !important;
+                line-height: 1.2;
+            }
+
+            .seat-section-tag {
+                font-size: 0.6rem !important;
+                padding: 1px 4px !important;
+                margin-top: 2px !important;
+            }
+
+            .seat-shift-pill {
+                font-size: 0.58rem !important;
+                padding: 1px 4px !important;
+                margin-top: 2px !important;
+            }
+        }
     </style>
 
-    <div class="container-fluid py-3">
+    <div class="container-fluid px-2 px-md-3 py-2 py-md-3">
         {{-- Shift Setup Warning if 0 shifts exist --}}
         @if ($shifts->isEmpty())
-            <div class="alert alert-warning d-flex justify-content-between align-items-center py-2 mb-3">
+            <div
+                class="alert alert-warning d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2 py-2 mb-3">
                 <div class="small">
                     <i class="fa-solid fa-triangle-exclamation me-1"></i>
                     <strong>Shifts not configured yet!</strong> Create 6h, 8h, or 12h shifts first so you can assign
                     shift-wise seats to students.
                 </div>
-                <a href="/library/shifts" class="btn btn-sm btn-warning fw-semibold">
+                <a href="/library/shifts" class="btn btn-sm btn-warning fw-semibold text-nowrap">
                     + Setup Shifts
                 </a>
             </div>
         @endif
 
         {{-- Header --}}
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div
+            class="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center mb-3 gap-2">
             <div>
-                <h4 class="mb-1 fw-bold">Seats & Section Alignment</h4>
+                <h5 class="mb-0 fw-bold">Seats & Section Alignment</h5>
                 <p class="text-muted mb-0 small">
-                    <strong>{{ $library->library_name }}</strong> &bull; Total Capacity: <strong>{{ $stats['total'] }}
+                    <strong>{{ $library->library_name }}</strong> &bull; Capacity: <strong>{{ $stats['total'] }}
                         Seats</strong>
                 </p>
             </div>
 
             {{-- Color Legend --}}
-            <div class="d-flex flex-wrap gap-3 small bg-white px-3 py-2 rounded shadow-sm border">
+            <div class="d-flex flex-wrap gap-2 gap-sm-3 small bg-white px-2 px-sm-3 py-2 rounded-3 shadow-sm border w-100 w-lg-auto"
+                style="font-size: 0.76rem;">
                 <span><span class="legend-dot bg-success"></span>Empty ({{ $stats['available'] }})</span>
                 <span><span class="legend-dot bg-info"></span>Partial ({{ $stats['partial'] }})</span>
                 <span><span class="legend-dot bg-danger"></span>Full 24h ({{ $stats['occupied'] }})</span>
-                <span><span class="legend-dot bg-warning"></span>Maintenance ({{ $stats['maintenance'] }})</span>
+                <span><span class="legend-dot bg-warning"></span>Maint. ({{ $stats['maintenance'] }})</span>
                 <span><span class="legend-dot bg-primary"></span>Selected</span>
             </div>
         </div>
 
-        {{-- Step 1 & Step 2 Action Panel --}}
-        <div class="card border-0 shadow-sm mb-3">
-            <div class="card-body">
+        {{-- Step 1 & Step 2 Action Panel (Auto-hides on scroll down on mobile) --}}
+        <div id="stickyActionWrapper" class="card border-0 shadow-sm mb-3 rounded-3">
+            <div class="card-body p-2 p-sm-3">
                 <div class="row g-3">
                     {{-- Quick Range Selector --}}
-                    <div class="col-lg-5 border-end-lg">
-                        <label class="form-label small fw-bold text-uppercase text-muted mb-2">
-                            1. Quick Select Seats (Range or Click)
+                    <div class="col-12 col-lg-5 border-end-lg">
+                        <label class="form-label small fw-bold text-uppercase text-muted mb-2" style="font-size: 0.72rem;">
+                            1. Quick Select Seats (Range or Tap)
                         </label>
-                        <div class="input-group input-group-sm mb-2">
-                            <span class="input-group-text">Seat #</span>
-                            <input type="number" id="rangeFrom" class="form-control" min="1"
-                                max="{{ $seats->count() }}" placeholder="From (e.g. 1)">
-                            <span class="input-group-text">to</span>
-                            <input type="number" id="rangeTo" class="form-control" min="1"
-                                max="{{ $seats->count() }}" placeholder="To (e.g. 20)">
-                            <button type="button" class="btn btn-outline-primary" id="selectRangeBtn">Select Range</button>
+                        <div class="row g-2 mb-2">
+                            <div class="col-4">
+                                <input type="number" id="rangeFrom" class="form-control form-control-sm" min="1"
+                                    max="{{ $seats->count() }}" placeholder="From #1">
+                            </div>
+                            <div class="col-4">
+                                <input type="number" id="rangeTo" class="form-control form-control-sm" min="1"
+                                    max="{{ $seats->count() }}" placeholder="To #20">
+                            </div>
+                            <div class="col-4 d-grid">
+                                <button type="button" class="btn btn-outline-primary btn-sm text-nowrap"
+                                    id="selectRangeBtn">
+                                    Select
+                                </button>
+                            </div>
                         </div>
-                        <div class="d-flex flex-wrap gap-2">
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
                             <button type="button" class="btn btn-sm btn-light border" id="selectAllVisibleBtn">
                                 <i class="fa-solid fa-check-double me-1"></i> Select Visible
                             </button>
                             <button type="button" class="btn btn-sm btn-light border text-danger" id="clearSelectionBtn">
                                 <i class="fa-solid fa-xmark me-1"></i> Clear
                             </button>
-                            <span class="small text-muted align-self-center ms-1">
-                                Tip: Use <strong>Shift + Click</strong> to select a range
+                            <span class="small text-muted d-none d-md-inline">
+                                Tip: <strong>Shift + Click</strong> for range
                             </span>
                         </div>
                     </div>
 
                     {{-- Section & Status Alignment Form --}}
-                    <div class="col-lg-7">
+                    <div class="col-12 col-lg-7">
                         <form action="/library/seats/update-section" method="POST" id="alignSectionForm">
                             @csrf
                             <div id="selectedSeatInputs"></div>
 
-                            <label class="form-label small fw-bold text-uppercase text-muted mb-2">
+                            <label class="form-label small fw-bold text-uppercase text-muted mb-2"
+                                style="font-size: 0.72rem;">
                                 2. Assign Section & Status (<span class="text-primary" id="selectedCountDisplay">0
                                     selected</span>)
                             </label>
 
                             <div class="row g-2 align-items-center">
-                                <div class="col-sm-5">
+                                <div class="col-12 col-sm-5">
                                     <input type="text" name="section" id="sectionInput" list="sectionSuggestions"
                                         class="form-control form-control-sm" placeholder="Type section (e.g. Hall A)">
                                     <datalist id="sectionSuggestions">
@@ -206,7 +306,7 @@
                                     </datalist>
                                 </div>
 
-                                <div class="col-sm-4">
+                                <div class="col-7 col-sm-4">
                                     <select name="status" id="statusSelect" class="form-select form-select-sm">
                                         <option value="">Keep Status</option>
                                         <option value="available">Set Available</option>
@@ -214,24 +314,26 @@
                                     </select>
                                 </div>
 
-                                <div class="col-sm-3 d-grid">
+                                <div class="col-5 col-sm-3 d-grid">
                                     <button type="submit" class="btn btn-primary btn-sm" id="applyAlignBtn" disabled>
                                         <i class="fa-solid fa-check me-1"></i> Apply
                                     </button>
                                 </div>
                             </div>
 
-                            {{-- Quick Preset Chips --}}
-                            <div class="d-flex flex-wrap gap-1 mt-2 align-items-center">
-                                <span class="small text-muted me-1">Quick fill:</span>
+                            {{-- Quick Preset Chips (Swipeable on mobile) --}}
+                            <div class="filter-scroll d-flex gap-1 mt-2 align-items-center pb-1">
+                                <span class="small text-muted me-1" style="font-size: 0.72rem;">Quick:</span>
                                 @foreach (['Hall A', 'Hall B', 'AC Cabin', 'Non-AC Hall', 'Girls Section'] as $preset)
-                                    <button type="button" class="btn btn-outline-secondary py-0 px-2 quick-section-chip"
-                                        style="font-size: 0.72rem;" data-section="{{ $preset }}">
+                                    <button type="button"
+                                        class="btn btn-outline-secondary py-0 px-2 quick-section-chip flex-shrink-0"
+                                        style="font-size: 0.7rem;" data-section="{{ $preset }}">
                                         {{ $preset }}
                                     </button>
                                 @endforeach
-                                <button type="button" class="btn btn-outline-danger py-0 px-2 quick-section-chip"
-                                    style="font-size: 0.72rem;" data-section="">
+                                <button type="button"
+                                    class="btn btn-outline-danger py-0 px-2 quick-section-chip flex-shrink-0"
+                                    style="font-size: 0.7rem;" data-section="">
                                     Clear Section
                                 </button>
                             </div>
@@ -242,56 +344,66 @@
         </div>
 
         {{-- Filter & Search Toolbar --}}
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <div class="d-flex flex-wrap gap-1 align-items-center">
-                <button type="button" class="btn btn-sm btn-dark section-filter-btn active" data-section="all">
+        <div
+            class="d-flex flex-column flex-xl-row justify-content-between align-items-stretch align-items-xl-center gap-2 mb-3">
+            {{-- Section Filter Pills (Swipeable on mobile) --}}
+            <div class="filter-scroll d-flex gap-1 align-items-center pb-1 pb-xl-0">
+                <button type="button" class="btn btn-sm btn-dark section-filter-btn active flex-shrink-0"
+                    data-section="all">
                     All ({{ $seats->count() }})
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-secondary section-filter-btn"
+                <button type="button" class="btn btn-sm btn-outline-secondary section-filter-btn flex-shrink-0"
                     data-section="unassigned">
                     Unassigned ({{ $seats->whereNull('section')->count() }})
                 </button>
                 @foreach ($sections as $sec)
-                    <button type="button" class="btn btn-sm btn-outline-primary section-filter-btn"
+                    <button type="button" class="btn btn-sm btn-outline-primary section-filter-btn flex-shrink-0"
                         data-section="{{ $sec }}">
                         {{ $sec }} ({{ $seats->where('section', $sec)->count() }})
                     </button>
                 @endforeach
             </div>
 
-            <div class="d-flex flex-wrap gap-2">
-                {{-- Shift Availability Filter --}}
+            {{-- Dropdowns & Search --}}
+            <div class="row g-2">
                 @if ($shifts->isNotEmpty())
-                    <select id="shiftFilter" class="form-select form-select-sm" style="width: 195px;">
-                        <option value="all">All Shifts</option>
-                        @foreach ($shifts as $sh)
-                            <option value="free_{{ $sh->id }}" data-shift-id="{{ $sh->id }}"
-                                data-duration="{{ $sh->duration_hours }}"
-                                data-start="{{ $sh->start_time ? substr($sh->start_time, 0, 5) : '' }}"
-                                data-end="{{ $sh->end_time ? substr($sh->end_time, 0, 5) : '' }}">
-                                Free in {{ $sh->shift_name }}
-                            </option>
-                        @endforeach
-                    </select>
+                    <div class="col-6 col-sm-auto">
+                        <select id="shiftFilter" class="form-select form-select-sm w-100">
+                            <option value="all">All Shifts</option>
+                            @foreach ($shifts as $sh)
+                                <option value="free_{{ $sh->id }}" data-shift-id="{{ $sh->id }}"
+                                    data-duration="{{ $sh->duration_hours }}"
+                                    data-start="{{ $sh->start_time ? substr($sh->start_time, 0, 5) : '' }}"
+                                    data-end="{{ $sh->end_time ? substr($sh->end_time, 0, 5) : '' }}">
+                                    Free in {{ $sh->shift_name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
                 @endif
 
-                <select id="statusFilter" class="form-select form-select-sm" style="width: 145px;">
-                    <option value="all">All Status</option>
-                    <option value="available">Empty (0h)</option>
-                    <option value="partial">Partial Occupied</option>
-                    <option value="occupied">Full (24h)</option>
-                    <option value="maintenance">Maintenance</option>
-                </select>
-                <input type="text" id="seatSearchInput" class="form-control form-control-sm" style="width: 175px;"
-                    placeholder="Search seat or student...">
+                <div class="{{ $shifts->isNotEmpty() ? 'col-6' : 'col-12' }} col-sm-auto">
+                    <select id="statusFilter" class="form-select form-select-sm w-100">
+                        <option value="all">All Status</option>
+                        <option value="available">Empty (0h)</option>
+                        <option value="partial">Partial Occupied</option>
+                        <option value="occupied">Full (24h)</option>
+                        <option value="maintenance">Maintenance</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-sm-auto">
+                    <input type="text" id="seatSearchInput" class="form-control form-control-sm w-100"
+                        placeholder="Search seat or student...">
+                </div>
             </div>
         </div>
 
         {{-- Visual Seat Grid --}}
-        <div class="card border-0 shadow-sm">
-            <div class="card-body">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-body p-2 p-sm-3">
                 @if ($seats->isEmpty())
-                    <div class="text-center py-5 text-muted">
+                    <div class="text-center py-5 text-muted small">
                         Library <strong>total_seats</strong> is set to 0. Please configure total seats in your library
                         profile first.
                     </div>
@@ -342,8 +454,8 @@
                                         @endforeach
                                     </div>
                                 @else
-                                    <div class="text-muted text-capitalize mt-1" style="font-size: 0.65rem;">
-                                        {{ $seat->computed_status === 'maintenance' ? 'Maintenance' : 'Available (0/24h)' }}
+                                    <div class="text-muted text-capitalize mt-1" style="font-size: 0.62rem;">
+                                        {{ $seat->computed_status === 'maintenance' ? 'Maint.' : 'Empty' }}
                                     </div>
                                 @endif
                             </div>
@@ -352,6 +464,18 @@
                 @endif
             </div>
         </div>
+    </div>
+
+    {{-- Mobile Floating Selection Bar --}}
+    <div id="mobileSelectionBar"
+        class="bg-dark text-white rounded-pill shadow-lg px-3 py-2 d-flex justify-content-between align-items-center">
+        <span class="small fw-semibold">
+            <i class="fa-solid fa-check-circle text-info me-1"></i>
+            <span id="mobileSelectedText">0 selected</span>
+        </span>
+        <button type="button" id="mobileOpenPanelBtn" class="btn btn-primary btn-sm rounded-pill px-3 py-1 fw-semibold">
+            Assign Section
+        </button>
     </div>
 
     <script>
@@ -366,8 +490,15 @@
             const shiftFilter = document.getElementById('shiftFilter');
             const seatSearchInput = document.getElementById('seatSearchInput');
 
+            const actionWrapper = document.getElementById('stickyActionWrapper');
+            const mobileBar = document.getElementById('mobileSelectionBar');
+            const mobileSelectedText = document.getElementById('mobileSelectedText');
+            const mobileOpenPanelBtn = document.getElementById('mobileOpenPanelBtn');
+
             let activeSectionFilter = 'all';
             let lastClickedIndex = null;
+            let lastScrollY = window.scrollY;
+            let isPanelManuallyOpened = false;
 
             function toMinutes(timeStr) {
                 if (!timeStr) return null;
@@ -416,6 +547,11 @@
                 const count = selectedIds.size;
                 selectedCountDisplay.textContent = count === 1 ? '1 seat selected' : `${count} seats selected`;
                 applyAlignBtn.disabled = count === 0;
+
+                if (mobileBar && mobileSelectedText) {
+                    mobileSelectedText.textContent = count === 1 ? '1 seat selected' : `${count} seats selected`;
+                    mobileBar.style.display = (count > 0 && window.innerWidth < 768) ? 'flex' : 'none';
+                }
             }
 
             function applyFilters() {
@@ -457,6 +593,39 @@
 
                     box.style.display = (matchSection && matchStatus && matchSearch && matchShift) ? '' :
                         'none';
+                });
+            }
+
+            // Mobile Auto-Slide Hide/Show on Scroll
+            window.addEventListener('scroll', function() {
+                if (window.innerWidth >= 768 || !actionWrapper) return;
+
+                const currentY = window.scrollY;
+                const scrollingDown = currentY > lastScrollY;
+
+                if (scrollingDown && currentY > 120 && !isPanelManuallyOpened) {
+                    actionWrapper.classList.add('panel-hidden');
+                } else if (!scrollingDown || currentY < 80) {
+                    actionWrapper.classList.remove('panel-hidden');
+                    isPanelManuallyOpened = false;
+                }
+
+                lastScrollY = currentY;
+            }, {
+                passive: true
+            });
+
+            if (mobileOpenPanelBtn) {
+                mobileOpenPanelBtn.addEventListener('click', function() {
+                    isPanelManuallyOpened = true;
+                    actionWrapper.classList.remove('panel-hidden');
+                    window.scrollTo({
+                        top: 0,
+                        behavior: 'smooth'
+                    });
+                    setTimeout(() => {
+                        isPanelManuallyOpened = false;
+                    }, 600);
                 });
             }
 

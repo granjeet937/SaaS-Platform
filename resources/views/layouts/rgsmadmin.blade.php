@@ -254,6 +254,7 @@
         </script>
     @endif
 
+    @include('partials.form-submit-protection')
     @stack('scripts')
 </body>
 
