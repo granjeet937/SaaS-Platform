@@ -39,12 +39,20 @@
 <script>
     function setTranslateCookie(lang) {
         const host = window.location.hostname;
-        // Purani conflicting cookies pehle clear karein
-        document.cookie = 'googtrans=; path=/; max-age=0';
-        document.cookie = `googtrans=; path=/; domain=.${host}; max-age=0`;
+        const cookieNames = [
+            `googtrans=; path=/; max-age=0`,
+            `googtrans=; path=/; domain=${host}; max-age=0`,
+            `googtrans=; path=/; domain=.${host}; max-age=0`
+        ];
+        cookieNames.forEach(cookie => { document.cookie = cookie; });
 
-        if (lang === 'hi') {
-            document.cookie = 'googtrans=/en/hi; path=/; max-age=31536000; SameSite=Lax';
+        const targetLang = lang === 'hi' ? 'hi' : 'en';
+        document.cookie = `googtrans=/en/${targetLang}; path=/; max-age=31536000; SameSite=Lax`;
+
+        // Parent domains are required for Google Translate when the app runs on a subdomain.
+        const parts = host.split('.');
+        if (parts.length >= 2) {
+            document.cookie = `googtrans=/en/${targetLang}; path=/; domain=.${parts.slice(-2).join('.')}; max-age=31536000; SameSite=Lax`;
         }
     }
 
@@ -73,30 +81,37 @@
     }
 
     function changeLanguage(lang) {
-        const current = localStorage.getItem('lmsp_lang') || 'en';
-        if (current === lang) return;
-
         localStorage.setItem('lmsp_lang', lang);
         setTranslateCookie(lang);
         updateLangButtons(lang);
-
-        const select = document.querySelector('.goog-te-combo');
-        if (select) {
-            select.value = lang === 'hi' ? 'hi' : 'en';
-            select.dispatchEvent(new Event('change'));
-        }
         window.location.reload();
     }
 
     function googleTranslateElementInit() {
+        const savedLang = localStorage.getItem('lmsp_lang') || 'en';
+        setTranslateCookie(savedLang);
+
         new google.translate.TranslateElement({
             pageLanguage: 'en',
             includedLanguages: 'en,hi',
             autoDisplay: false
         }, 'google_translate_element');
 
-        const savedLang = localStorage.getItem('lmsp_lang') || 'en';
         updateLangButtons(savedLang);
+
+        let attempts = 0;
+        const applySavedLanguage = window.setInterval(() => {
+            const select = document.querySelector('.goog-te-combo');
+            if (select) {
+                select.value = savedLang === 'hi' ? 'hi' : 'en';
+                select.dispatchEvent(new Event('change'));
+            }
+
+            attempts += 1;
+            if (attempts >= 20) {
+                window.clearInterval(applySavedLanguage);
+            }
+        }, 100);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
