@@ -313,7 +313,7 @@
     </script>
 
     @include('partials.form-submit-protection')
-
+    @include('partials.google-translate')
     <!-- Page Specific Scripts -->
     @stack('scripts')
 

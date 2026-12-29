@@ -123,7 +123,7 @@
                         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                             <div class="min-w-0">
                                 <a href="/library/students/view/{{ $st->id }}"
-                                    class="fw-bold text-dark text-decoration-none d-block text-truncate">
+                                    class="fw-bold text-dark text-decoration-none d-block text-truncate notranslate">
                                     {{ $st->name }}
                                 </a>
                                 <div class="text-muted" style="font-size: 0.72rem;">
@@ -227,7 +227,7 @@
                                     </td>
                                     <td>
                                         <a href="/library/students/view/{{ $st->id }}"
-                                            class="fw-semibold text-decoration-none text-dark">
+                                            class="fw-semibold text-decoration-none text-dark notranslate">
                                             {{ $st->name }}
                                         </a>
                                         <div class="small text-muted">{{ $st->student_code }} &bull; {{ $st->mobile }}

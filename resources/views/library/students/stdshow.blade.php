@@ -30,7 +30,7 @@
 
                 <div>
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <h4 class="mb-0 fw-bold">{{ $student->name }}</h4>
+                        <h4 class="mb-0 fw-bold notranslate">{{ $student->name }}</h4>
                         @if ($student->status === 'active')
                             <span class="badge bg-success-subtle text-success border border-success-subtle text-capitalize">
                                 {{ $student->status }}

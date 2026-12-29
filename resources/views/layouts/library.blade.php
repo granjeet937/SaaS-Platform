@@ -1145,8 +1145,8 @@
             <div class="topbar-inner">
                 <div class="container-fluid p-0">
                     <div class="d-flex align-items-center gap-2">
-                        <button class="menu-toggle" id="menuToggle" aria-label="Open navigation"
-                            aria-controls="sidebar" aria-expanded="false">
+                        <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-controls="sidebar"
+                            aria-expanded="false">
                             <i class="fa-solid fa-bars"></i>
                         </button>
 
@@ -1160,10 +1160,7 @@
                         </form>
 
                         <div class="ms-auto d-flex align-items-center gap-2">
-                            <button type="button" class="top-icon coming-soon-btn" data-feature="Quick Actions"
-                                title="Quick actions">
-                                <i class="fa-solid fa-plus"></i>
-                            </button>
+
                             <button type="button" class="top-icon coming-soon-btn" data-feature="Messages"
                                 title="Messages">
                                 <i class="fa-regular fa-comment-dots"></i>
@@ -1172,6 +1169,12 @@
                                 title="Notifications">
                                 <span class="notification-dot"></span>
                                 <i class="fa-regular fa-bell"></i>
+                            </button>
+                            <button type="button" id="langSingleToggle"
+                                class="btn btn-sm btn-outline-primary rounded-pill d-inline-flex align-items-center gap-1 fw-semibold notranslate"
+                                onclick="toggleLanguage()" title="Switch Language"
+                                style="font-size: 11px; height: 32px;">
+                                <span id="langSingleLabel">हिंदी</span>
                             </button>
                             <form action="{{ route('library.toggle.mode') }}" method="POST" class="m-0">
                                 @csrf
@@ -1221,8 +1224,7 @@
                     <span class="mobile-nav-icon"><i class="fa-solid fa-clock"></i></span>
                     <span>Shifts</span>
                 </a>
-                <a href="/library/seats"
-                    class="mobile-nav-link {{ request()->is('library/seats*') ? 'active' : '' }}"
+                <a href="/library/seats" class="mobile-nav-link {{ request()->is('library/seats*') ? 'active' : '' }}"
                     @if (request()->is('library/seats*')) aria-current="page" @endif>
                     <span class="mobile-nav-icon"><i class="fa-solid fa-chair"></i></span>
                     <span>Seats</span>
@@ -1254,8 +1256,8 @@
                 <span>Fees</span>
             </a>
             @if (!$isAdvanced)
-                <button type="button" class="mobile-nav-link" id="mobileMenuToggle"
-                    aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false">
+                <button type="button" class="mobile-nav-link" id="mobileMenuToggle" aria-label="Open navigation menu"
+                    aria-controls="sidebar" aria-expanded="false">
                     <span class="mobile-nav-icon"><i class="fa-solid fa-ellipsis"></i></span>
                     <span>More</span>
                 </button>
@@ -1345,6 +1347,7 @@
         });
     </script>
     @include('partials.form-submit-protection')
+    @include('partials.google-translate')
     @stack('scripts')
     {{-- SweetAlert2 CDN --}}
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>

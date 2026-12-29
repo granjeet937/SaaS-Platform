@@ -84,7 +84,7 @@
             color: #0f172a;
             border-radius: 22px;
             box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
-            max-width: 490px;
+            max-width: 540px;
             width: 100%;
             margin: 0 auto;
             padding: 24px;
@@ -171,6 +171,7 @@
         #resultsContainer {
             max-height: 46vh;
             overflow-y: auto;
+            overflow-x: hidden;
             -webkit-overflow-scrolling: touch;
             padding-right: 2px;
         }
@@ -184,6 +185,10 @@
             box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
             white-space: normal;
             padding: 12px;
+            width: 100%;
+            max-width: 100%;
+            overflow: hidden;
+            display: block;
         }
 
         .student-match-btn:hover,
@@ -198,6 +203,31 @@
             align-items: center;
             justify-content: space-between;
             gap: 10px;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .student-info-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1 1 auto;
+            overflow: hidden;
+        }
+
+        .student-text-wrap {
+            min-width: 0;
+            flex: 1 1 auto;
+            overflow: hidden;
+        }
+
+        .shift-text {
+            font-size: 0.72rem;
+            line-height: 1.35;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            word-break: break-word;
         }
 
         .student-avatar {
@@ -266,12 +296,9 @@
             }
 
             #resultsContainer {
-                max-height: 42vh;
+                max-height: 44vh;
             }
-        }
 
-        /* Small Mobile: stack Check-In/Out pill cleanly below details */
-        @media (max-width: 440px) {
             .student-match-layout {
                 flex-direction: column;
                 align-items: stretch;
@@ -353,7 +380,6 @@
         }
     </style>
 </head>
-@include('partials.form-submit-protection')
 
 <body>
     <div class="kiosk-shell">
@@ -362,7 +388,7 @@
             <div class="d-flex align-items-center gap-2 min-w-0">
                 <span class="live-dot"></span>
                 <div class="min-w-0">
-                    <div class="fw-bold fs-6 lh-sm text-truncate kiosk-title-text">
+                    <div class="fw-bold fs-6 lh-sm text-truncate kiosk-title-text notranslate">
                         {{ $library->library_name ?? 'Study Library' }}
                     </div>
                     <div class="text-white-50 text-truncate" style="font-size: 0.72rem;" id="liveClock">
@@ -490,7 +516,6 @@
                 inputEl.focus();
             }
 
-            // Show persistent alert with OK button
             function showPersistentAlert(type, title, message) {
                 resultsEl.innerHTML = '';
                 inputEl.value = '';
@@ -580,7 +605,10 @@
                     const initials = getInitials(st.name);
 
                     const avatarHtml = st.photo_url ?
-                        `<img src="${st.photo_url}" alt="${st.name}" class="rounded-3 object-fit-cover border flex-shrink-0" style="width:44px;height:44px;">` :
+                        `<img src="${st.photo_url}" alt="${initials}"
+                              class="rounded-3 object-fit-cover border flex-shrink-0"
+                              style="width:44px;height:44px;"
+                              onerror="this.outerHTML='<div class=&quot;student-avatar&quot;>${initials}</div>'">` :
                         `<div class="student-avatar">${initials}</div>`;
 
                     const badgeHtml = isInside ?
@@ -598,15 +626,15 @@
                             '');
 
                     return `
-                        <button type="button" class="btn student-match-btn w-100 mb-2"
+                        <button type="button" class="btn student-match-btn mb-2"
                                 onclick="punchStudent(${st.id})">
                             <div class="student-match-layout">
-                                <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0 flex-grow-1">
+                                <div class="student-info-wrap">
                                     ${avatarHtml}
-                                    <div class="min-w-0 flex-grow-1">
-                                        <div class="fw-bold text-dark lh-sm text-truncate" style="font-size:0.95rem;">${st.name}</div>
-                                        <div class="text-muted" style="font-size:0.76rem;">${st.masked_mobile} &bull; Seat: <strong class="text-dark">${st.seat}</strong></div>
-                                        <div class="text-info-emphasis fw-semibold text-truncate" style="font-size:0.72rem;"><i class="fa-solid fa-clock me-1"></i>${shiftLine}</div>
+                                    <div class="student-text-wrap">
+                                        <div class="fw-bold text-dark lh-sm text-truncate notranslate" style="font-size:0.95rem;">${st.name}</div>
+                                        <div class="text-muted notranslate" style="font-size:0.76rem;">${st.masked_mobile} &bull; Seat: <strong class="text-dark">${st.seat}</strong></div>
+                                        <div class="text-info-emphasis fw-semibold shift-text"><i class="fa-solid fa-clock me-1"></i>${shiftLine}</div>
                                         ${timeNote}
                                     </div>
                                 </div>
@@ -832,6 +860,9 @@
             });
         });
     </script>
+
+    @include('partials.form-submit-protection')
+    @include('partials.google-translate')
 </body>
 
 </html>

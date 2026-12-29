@@ -317,11 +317,7 @@
                         @forelse ($students as $student)
                             @php
                                 $initials =
-                                    collect(explode(' ', trim($student->name)))
-                                        ->filter()
-                                        ->take(2)
-                                        ->map(fn($p) => strtoupper(substr($p, 0, 1)))
-                                        ->implode('') ?:
+                                    collect(explode(' ', trim($student->name)))->filter()->take(2)->map(fn($p) => strtoupper(substr($p, 0, 1)))->implode('') ?:
                                     'ST';
                                 $searchBlob = strtolower(
                                     $student->name .
@@ -364,7 +360,7 @@
                                         </div>
                                         <div>
                                             <a href="/library/students/view/{{ $student->id }}"
-                                                class="fw-semibold text-dark text-decoration-none">
+                                                class="fw-semibold text-dark text-decoration-none notranslate">
                                                 {{ $student->name }}
                                             </a>
                                             <div class="text-muted" style="font-size: 0.74rem;">

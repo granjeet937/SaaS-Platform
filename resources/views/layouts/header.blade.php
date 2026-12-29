@@ -55,5 +55,10 @@
                 @endauth
             </div>
         </div>
+        <button type="button" id="langSingleToggle"
+            class="btn btn-sm btn-outline-primary rounded-pill d-inline-flex align-items-center gap-1 fw-semibold notranslate"
+            onclick="toggleLanguage()" title="Switch Language" style="font-size: 11px; height: 32px;">
+            <span id="langSingleLabel">हिंदी</span>
+        </button>
     </nav>
 </div>
