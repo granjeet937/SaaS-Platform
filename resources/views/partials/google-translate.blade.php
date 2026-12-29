@@ -37,40 +37,55 @@
 </style>
 
 <script>
-    function toggleLanguage() {
-        const current = localStorage.getItem('lmsp_lang') || 'en';
-        const next = current === 'en' ? 'hi' : 'en';
-        changeLanguage(next);
-        const label = document.getElementById('langSingleLabel');
-        if (label) label.textContent = next === 'en' ? 'हिंदी' : 'EN';
-    }
     function setTranslateCookie(lang) {
-        const value = lang === 'hi' ? '/en/hi' : '/en/en';
-        document.cookie = `googtrans=${value}; path=/; max-age=31536000; SameSite=Lax`;
-        document.cookie =
-            `googtrans=${value}; path=/; domain=.${window.location.hostname}; max-age=31536000; SameSite=Lax`;
+        const host = window.location.hostname;
+        // Purani conflicting cookies pehle clear karein
+        document.cookie = 'googtrans=; path=/; max-age=0';
+        document.cookie = `googtrans=; path=/; domain=.${host}; max-age=0`;
+
+        if (lang === 'hi') {
+            document.cookie = 'googtrans=/en/hi; path=/; max-age=31536000; SameSite=Lax';
+        }
     }
+
     function updateLangButtons(lang) {
+        // Segmented pill buttons (EN / हिंदी) ke liye
         document.querySelectorAll('.lang-switch-btn').forEach(btn => {
             const isActive = btn.dataset.lang === lang;
             btn.classList.toggle('btn-primary', isActive);
             btn.classList.toggle('text-white', isActive);
-            btn.classList.toggle('btn-outline-primary', !isActive);
+            btn.classList.toggle('shadow-sm', isActive);
+            btn.classList.toggle('text-secondary', !isActive);
         });
+
+        // Single toggle button (#langSingleLabel) ke liye
+        const label = document.getElementById('langSingleLabel');
+        if (label) {
+            label.textContent = lang === 'en' ? 'हिंदी' : 'EN';
+            label.classList.add('notranslate');
+        }
+    }
+
+    function toggleLanguage() {
+        const current = localStorage.getItem('lmsp_lang') || 'en';
+        const next = current === 'en' ? 'hi' : 'en';
+        changeLanguage(next);
     }
 
     function changeLanguage(lang) {
+        const current = localStorage.getItem('lmsp_lang') || 'en';
+        if (current === lang) return;
+
         localStorage.setItem('lmsp_lang', lang);
         setTranslateCookie(lang);
         updateLangButtons(lang);
 
         const select = document.querySelector('.goog-te-combo');
         if (select) {
-            select.value = lang;
+            select.value = lang === 'hi' ? 'hi' : 'en';
             select.dispatchEvent(new Event('change'));
-        } else {
-            window.location.reload();
         }
+        window.location.reload();
     }
 
     function googleTranslateElementInit() {
@@ -82,21 +97,6 @@
 
         const savedLang = localStorage.getItem('lmsp_lang') || 'en';
         updateLangButtons(savedLang);
-
-        if (savedLang === 'hi') {
-            let tries = 0;
-            const timer = setInterval(() => {
-                const select = document.querySelector('.goog-te-combo');
-                if (select) {
-                    if (select.value !== 'hi') {
-                        select.value = 'hi';
-                        select.dispatchEvent(new Event('change'));
-                    }
-                    clearInterval(timer);
-                }
-                if (++tries > 20) clearInterval(timer);
-            }, 250);
-        }
     }
 
     document.addEventListener('DOMContentLoaded', () => {

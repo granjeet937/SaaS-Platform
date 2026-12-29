@@ -99,7 +99,7 @@
                                 <a href="/library/fees?filter=pending&search={{ urlencode($search) }}"
                                     class="btn {{ $filter === 'pending' ? 'btn-danger' : 'btn-outline-danger' }}">Pending</a>
                                 <a href="/library/fees?filter=paid&search={{ urlencode($search) }}"
-                                    class="btn {{ $filter === 'paid' ? 'btn-success' : 'btn-outline-success' }}">Clear</a>
+                                    class="btn notranslate {{ $filter === 'paid' ? 'btn-success' : 'btn-outline-success' }}">Paid</a>
                             </div>
 
                             <div class="input-group input-group-sm flex-grow-1 flex-sm-grow-0" style="max-width: 240px;">
@@ -152,7 +152,7 @@
                                 @if ($row->remainingBalance > 0)
                                     <div class="fw-bold text-danger">₹{{ number_format($row->remainingBalance, 0) }}</div>
                                 @else
-                                    <div class="fw-bold text-success">Clear</div>
+                                    <div class="fw-bold text-success notranslate">Clear</div>
                                 @endif
                             </div>
                         </div>
@@ -255,7 +255,7 @@
                                                 class="fw-bold text-danger">₹{{ number_format($row->remainingBalance, 2) }}</span>
                                         @else
                                             <span
-                                                class="badge bg-success-subtle text-success border border-success-subtle">Clear</span>
+                                                class="badge bg-success-subtle text-success border border-success-subtle notranslate">Clear</span>
                                         @endif
                                     </td>
                                     <td class="small pe-3">{{ $row->nextDueDate->format('d M Y') }}</td>
