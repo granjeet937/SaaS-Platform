@@ -129,42 +129,12 @@
             }
         }
 
-        /* Mobile Auto-Collapse Action Panel */
+        /* Mobile: Action panel scrolls normally without flicker */
         @media (max-width: 767.98px) {
             #stickyActionWrapper {
-                position: sticky;
-                top: 0;
-                z-index: 1020;
-                transition: transform 0.28s ease, opacity 0.22s ease, max-height 0.3s ease, margin 0.28s ease;
-                max-height: 520px;
-                opacity: 1;
-                overflow: hidden;
-            }
-
-            #stickyActionWrapper.panel-hidden {
-                transform: translateY(-100%);
-                opacity: 0;
-                max-height: 0;
-                margin-bottom: 0 !important;
-                pointer-events: none;
-            }
-        }
-
-        /* Floating Bottom Pill on Mobile when seats are selected */
-        #mobileSelectionBar {
-            position: fixed;
-            bottom: 14px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 1040;
-            width: calc(100% - 24px);
-            max-width: 420px;
-            display: none;
-        }
-
-        @media (min-width: 768px) {
-            #mobileSelectionBar {
-                display: none !important;
+                position: relative;
+                top: auto;
+                z-index: auto;
             }
         }
 
@@ -238,7 +208,7 @@
             </div>
         </div>
 
-        {{-- Step 1 & Step 2 Action Panel (Auto-hides on scroll down on mobile) --}}
+        {{-- Step 1 & Step 2 Action Panel --}}
         <div id="stickyActionWrapper" class="card border-0 shadow-sm mb-3 rounded-3">
             <div class="card-body p-2 p-sm-3">
                 <div class="row g-3">
@@ -466,18 +436,6 @@
         </div>
     </div>
 
-    {{-- Mobile Floating Selection Bar --}}
-    <div id="mobileSelectionBar"
-        class="bg-dark text-white rounded-pill shadow-lg px-3 py-2 d-flex justify-content-between align-items-center">
-        <span class="small fw-semibold">
-            <i class="fa-solid fa-check-circle text-info me-1"></i>
-            <span id="mobileSelectedText">0 selected</span>
-        </span>
-        <button type="button" id="mobileOpenPanelBtn" class="btn btn-primary btn-sm rounded-pill px-3 py-1 fw-semibold">
-            Assign Section
-        </button>
-    </div>
-
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const selectedIds = new Set();
@@ -490,15 +448,8 @@
             const shiftFilter = document.getElementById('shiftFilter');
             const seatSearchInput = document.getElementById('seatSearchInput');
 
-            const actionWrapper = document.getElementById('stickyActionWrapper');
-            const mobileBar = document.getElementById('mobileSelectionBar');
-            const mobileSelectedText = document.getElementById('mobileSelectedText');
-            const mobileOpenPanelBtn = document.getElementById('mobileOpenPanelBtn');
-
             let activeSectionFilter = 'all';
             let lastClickedIndex = null;
-            let lastScrollY = window.scrollY;
-            let isPanelManuallyOpened = false;
 
             function toMinutes(timeStr) {
                 if (!timeStr) return null;
@@ -547,11 +498,6 @@
                 const count = selectedIds.size;
                 selectedCountDisplay.textContent = count === 1 ? '1 seat selected' : `${count} seats selected`;
                 applyAlignBtn.disabled = count === 0;
-
-                if (mobileBar && mobileSelectedText) {
-                    mobileSelectedText.textContent = count === 1 ? '1 seat selected' : `${count} seats selected`;
-                    mobileBar.style.display = (count > 0 && window.innerWidth < 768) ? 'flex' : 'none';
-                }
             }
 
             function applyFilters() {
@@ -593,39 +539,6 @@
 
                     box.style.display = (matchSection && matchStatus && matchSearch && matchShift) ? '' :
                         'none';
-                });
-            }
-
-            // Mobile Auto-Slide Hide/Show on Scroll
-            window.addEventListener('scroll', function() {
-                if (window.innerWidth >= 768 || !actionWrapper) return;
-
-                const currentY = window.scrollY;
-                const scrollingDown = currentY > lastScrollY;
-
-                if (scrollingDown && currentY > 120 && !isPanelManuallyOpened) {
-                    actionWrapper.classList.add('panel-hidden');
-                } else if (!scrollingDown || currentY < 80) {
-                    actionWrapper.classList.remove('panel-hidden');
-                    isPanelManuallyOpened = false;
-                }
-
-                lastScrollY = currentY;
-            }, {
-                passive: true
-            });
-
-            if (mobileOpenPanelBtn) {
-                mobileOpenPanelBtn.addEventListener('click', function() {
-                    isPanelManuallyOpened = true;
-                    actionWrapper.classList.remove('panel-hidden');
-                    window.scrollTo({
-                        top: 0,
-                        behavior: 'smooth'
-                    });
-                    setTimeout(() => {
-                        isPanelManuallyOpened = false;
-                    }, 600);
                 });
             }
 
