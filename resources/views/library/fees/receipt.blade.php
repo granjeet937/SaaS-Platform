@@ -1,3 +1,44 @@
+@php
+    $payDate = $payment->payment_date
+        ? \Carbon\Carbon::parse($payment->payment_date)->startOfDay()
+        : now()->startOfDay();
+
+    $paidAmount = (float) $payment->amount;
+
+    // 1. Controller se exact cycle mile to wahi use karein
+    if (!empty($cycleStart) && !empty($cycleEnd)) {
+        $cycleStart = \Carbon\Carbon::parse($cycleStart)->startOfDay();
+        $cycleEnd = \Carbon\Carbon::parse($cycleEnd)->startOfDay();
+    } elseif ($student && $student->admission_date) {
+        $admission = \Carbon\Carbon::parse($student->admission_date)->startOfDay();
+        $daysPassed = max(0, $admission->diffInDays($payDate, false));
+        $currentCycleIndex = (int) floor($daysPassed / 30);
+
+        // Monthly fee nikaalein (agar column naam alag ho to $totalDue se fallback)
+        $monthlyFee = (float) ($student->monthly_fee ?? ($student->fee_amount ?? 0));
+        if ($monthlyFee <= 0 && isset($totalDue) && (float) $totalDue > 0) {
+            $monthlyFee = (float) $totalDue / ($currentCycleIndex + 1);
+        }
+
+        $paidBeforeThis = isset($totalPaid) ? max(0, (float) $totalPaid - $paidAmount) : 0;
+        $dueBeforeCurrentCycle = $currentCycleIndex * $monthlyFee;
+
+        $previousCyclePending = max(0, $dueBeforeCurrentCycle - $paidBeforeThis);
+        if ($currentCycleIndex > 0 && $previousCyclePending > 0 && $paidAmount <= $previousCyclePending) {
+            $targetIndex = $currentCycleIndex - 1;
+        } else {
+            $targetIndex = $currentCycleIndex;
+        }
+
+        $cycleStart = $admission->copy()->addDays($targetIndex * 30);
+        $cycleEnd = $cycleStart->copy()->addDays(29); // e.g., 27 Nov – 26 Dec (30 days)
+    } else {
+        $cycleStart = $payDate->copy()->startOfMonth();
+        $cycleEnd = $payDate->copy()->endOfMonth();
+    }
+
+    $cycleRange = $cycleStart->format('d M Y') . ' – ' . $cycleEnd->format('d M Y');
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 
@@ -112,8 +153,7 @@
                     <div class="fw-bold mt-2 small">Receipt #: RCPT-{{ str_pad($payment->id, 5, '0', STR_PAD_LEFT) }}
                     </div>
                     <div class="text-muted small">
-                        Date:
-                        {{ $payment->payment_date ? $payment->payment_date->format('d M Y') : now()->format('d M Y') }}
+                        Date: {{ $payDate->format('d M Y') }}
                     </div>
                 </div>
             </div>
@@ -138,6 +178,10 @@
                         Admission:
                         {{ $student && $student->admission_date ? $student->admission_date->format('d M Y') : '—' }}
                     </div>
+                    <div class="small text-muted">
+                        Fee Cycle:
+                        <strong class="text-dark">{{ $cycleRange }}</strong>
+                    </div>
                     <div class="small text-muted text-uppercase">
                         Mode: <strong>{{ str_replace('_', ' ', $payment->payment_method) }}</strong>
                     </div>
@@ -157,6 +201,9 @@
                         <tr>
                             <td>
                                 <div class="fw-semibold">Library Fee Payment</div>
+                                <div class="small text-muted">
+                                    Cycle: {{ $cycleRange }}
+                                </div>
                                 @if ($payment->reference_number)
                                     <div class="small text-muted">Ref / UTR: {{ $payment->reference_number }}</div>
                                 @endif
@@ -170,16 +217,6 @@
                         </tr>
                     </tbody>
                     <tfoot>
-                        <tr>
-                            <th class="text-end text-muted fw-normal">Total Due Till Date (30d Cycles)</th>
-                            <td class="text-end text-nowrap">₹{{ number_format($totalDue, 2) }}</td>
-                        </tr>
-                        <tr>
-                            <th class="text-end text-muted fw-normal">Total Paid Till Date</th>
-                            <td class="text-end text-success fw-semibold text-nowrap">
-                                ₹{{ number_format($totalPaid, 2) }}
-                            </td>
-                        </tr>
                         <tr class="table-light">
                             <th class="text-end">Remaining Balance</th>
                             <td
